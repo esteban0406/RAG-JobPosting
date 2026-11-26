@@ -1,0 +1,23 @@
+\begin{table}[htbp!]
+    \centering
+    \caption{Fidelidad y relevancia del contexto (RAGAS, juez final) de las respuestas generadas en cada peldaño, en todas las respuestas puntuadas y en las que tienen una restricción esperada, con el C@5 de sus fuentes; entre paréntesis, $p$ de la prueba pareada frente al peldaño anterior, sin ajustar}
+    \label{tab:res-pe2-peldanos}
+    \footnotesize\setlength{\tabcolsep}{3pt}
+    \begin{tabular}{|l|c|c|c|c|c|}
+        \hline
+        \multirow{2}{*}{\textbf{Peldaño}} & \multicolumn{2}{c|}{\textbf{Todas (83)}} & \multicolumn{3}{c|}{\textbf{Con restricción (21)}} \\
+        \cline{2-6}
+         & \textbf{Fidelidad} & \textbf{Rel. contexto} & \textbf{Fidelidad} & \textbf{Rel. contexto} & \textbf{C@5} \\
+        \hline
+        Denso & 0{,}910 & 0{,}934 & 0{,}887 & 0{,}893 & 0{,}400 \\
+        \hline
+        + filtros & 0{,}914 (0{,}490) & 0{,}961 (0{,}065) & 0{,}902 (0{,}486) & 1{,}000 (0{,}061) & 0{,}933 \\
+        \hline
+        + híbrida & 0{,}909 (0{,}663) & 0{,}979 (0{,}424) & 0{,}932 (0{,}161) & 1{,}000 (1{,}000) & 0{,}933 \\
+        \hline
+        + reord. (completa) & 0{,}901 (0{,}531) & 0{,}994 (0{,}318) & 0{,}890 (0{,}148) & 1{,}000 (1{,}000) & 0{,}962 \\
+        \hline
+        Completa $-$ denso & $-0{,}009$ (0{,}465) & $+0{,}060$ (0{,}005) & $+0{,}003$ (0{,}881) & $+0{,}107$ (0{,}061) & $+0{,}562$ \\
+        \hline
+    \end{tabular}
+\end{table}

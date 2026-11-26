@@ -33,12 +33,21 @@ import numpy as np
 import pandas as pd
 
 RUNS = Path("evaluation/runs")
-# PE1: retrieval run on the test set with the 13 systems (the 9 of the final run of
-# 2026-10-14, reproduced list by list, plus the 4 added after the first draft's
-# review, E1) and its analysis with the final judge over the expanded pool.
-RETRIEVE = RUNS / "2026-11-17T01-31-32-1a7ec43-dirty-retrieve-test-e1"
+# PE1: retrieval run e2 on the test set with 32 systems: the 9 of the final run of
+# 2026-10-14 and the 4 added after the first draft's review (E1), reproduced list by
+# list, plus the final round's (26-nov): the two missing cells of the 2x2x2 factorial,
+# the real Iteration 1 retrieval and the BM25 k1/b grid. Analysed with the final judge
+# and with the alternative judge over the e2 pool.
+RETRIEVE = RUNS / "2026-11-26T20-23-07-03f71cd-dirty-retrieve-test-e2"
 FINAL_JUDGE = "api.openai.com_gpt-6-sol_reasoning_none"
+ALT_JUDGE = "anthropic_claude-sonnet-5-5_temperature_default_thinking_between_tools_max_tokens_1024"
 ANALYSIS = RETRIEVE / f"analysis-qrels.{FINAL_JUDGE}"
+ALT_ANALYSIS = RETRIEVE / f"analysis-qrels.{ALT_JUDGE}"
+HUMAN_CHECK = RETRIEVE / "human-check"
+# Load test of the context construction (A8) and the generation rungs (A6).
+LOAD = RUNS / "2026-11-26T20-36-48-03f71cd-dirty-load-qdrant-test-full"
+RUNGS = [("D", "Denso"), ("D+F", "+ filtros"), ("D+F+H", "+ híbrida"), ("full", "+ reordenamiento (completa)")]
+RUNG_SUFFIX = {"D": "rung-d", "D+F": "rung-df", "D+F+H": "rung-dfh", "full": "rung-full"}
 # Judge validation (kappa files) lives in the final run of 2026-10-14.
 KAPPA_RUN = RUNS / "2026-10-14T19-15-49-565eff3-retrieve-test-full"
 # Calibration table: (kappa file suffix, name in the thesis), in the thesis order.
@@ -113,6 +122,8 @@ def num(value: float, decimals: int) -> str:
 
 def signed(value: float, decimals: int = 3) -> str:
     text = num(value, decimals)
+    if Decimal(text.replace("{,}", ".")) == 0:
+        return f"${text}$"
     return f"${text if text.startswith('-') else '+' + text}$"
 
 
@@ -514,9 +525,359 @@ def bench_synthetic(ef: int = 64) -> str:
                  "y completitud (mediana de tres corridas)", "|l|l|c|c|c|", rows, font="footnotesize")
 
 
+# ---------------------------------------------------------------- final round (26-nov): e2 with two judges
+
+def p_text(p: float) -> str:
+    return "$< 0{,}001$" if p < 0.001 else num(p, 3)
+
+
+JUDGES = [(FINAL_JUDGE, ANALYSIS, "GPT-6 Sol"), (ALT_JUDGE, ALT_ANALYSIS, "Claude Sonnet 5.5")]
+
+
+def kappa_judges() -> str:
+    """Validation agreement of the final and the alternative judge on the same 298 pairs."""
+    rows = [header("Juez", "Acuerdo exacto", "$\\kappa$ binario", "$\\kappa$ ponderado")]
+    for judge, _, name in JUDGES:
+        val = kappa(judge)["validation"]
+        rows.append(cells(name, num(val["exact_agreement"], 2),
+                          f"{num(val['kappa_binary'], 3)} [{num(val['kappa_binary_ci95'][0], 3)}; "
+                          f"{num(val['kappa_binary_ci95'][1], 3)}]",
+                          f"{num(val['kappa_quadratic'], 3)} [{num(val['kappa_quadratic_ci95'][0], 3)}; "
+                          f"{num(val['kappa_quadratic_ci95'][1], 3)}]"))
+    n = kappa(FINAL_JUDGE)["validation"]["n"]
+    return table("tab:res-kappa-jueces",
+                 f"Acuerdo del juez final y del juez alternativo con las etiquetas humanas en los {n} pares de "
+                 "validación, con IC bootstrap del 95\\,\\%", "|l|c|c|c|", rows, small=True)
+
+
+# (file, system, reference, name): the comparisons whose conclusion the robustness table checks.
+ROBUSTNESS = [
+    ("significance", "qdrant-hybrid-rerank", "bm25", "Completa frente a BM25"),
+    ("significance", "qdrant-hnsw", "bm25", "Denso frente a BM25"),
+    ("ladder", "qdrant-hnsw", "qdrant-e5base", "multilingual-e5-base frente a e5-base-v2"),
+    ("ladder", "pg-hnsw", "pg-exact", "pgvector HNSW frente a exacto"),
+    ("ladder", "qdrant-hnsw", "pg-hnsw", "Qdrant frente a pgvector (HNSW)"),
+    ("ladder", "qdrant-filtered", "qdrant-hnsw", "+ filtros"),
+    ("ladder", "qdrant-hybrid", "qdrant-filtered", "+ híbrida"),
+    ("ladder", "qdrant-hybrid-rerank", "qdrant-hybrid", "+ reordenamiento"),
+    ("ladder", "qdrant-hybrid-rerank", "qdrant-hnsw", "Completa frente a denso"),
+    ("posthoc", "qdrant-hybrid-rerank", "bm25-filtered", "Completa frente a BM25 + filtros"),
+    ("posthoc", "qdrant-hybrid-rerank", "bm25-filtered-rerank", "Completa frente a BM25 + filtros + reord."),
+    ("posthoc", "qdrant-filtered", "bm25-filtered", "Denso + filtros frente a BM25 + filtros"),
+    ("posthoc", "qdrant-hybrid-rerank", "qdrant-filtered-rerank", "Completa frente a completa sin híbrida"),
+    ("posthoc", "qdrant-hybrid-rerank", "qdrant-hybrid-rerank-nofilter", "Completa frente a completa sin filtros"),
+]
+FAMILY_NAMES = {"significance": "Frente a las líneas base", "ladder": "Escalera", "posthoc": "Comparaciones complementarias"}
+
+
+def comparison(analysis: Path, family: str, system: str, reference: str) -> pd.Series:
+    tests = pd.read_csv(analysis / f"{family}.csv")
+    if family == "significance":
+        tests = tests.rename(columns={"baseline": "reference"})
+    if family == "ladder":
+        tests = tests[tests["subset"] == "all"]
+    tests = tests[tests["measure"] == "nDCG@10"].set_index(["system", "reference"])
+    return tests.loc[(system, reference)]
+
+
+def robustness_verdict(rows: list[pd.Series]) -> str:
+    significant = [r["p_holm"] < 0.05 for r in rows]
+    same_sign = len({np.sign(r["mean_diff"]) for r in rows}) == 1
+    if all(significant) and same_sign:
+        return "Ambos"
+    if not any(significant):
+        return "Ninguno"
+    return "Uno"
+
+
+def robustness() -> str:
+    """The pre-registered and complementary nDCG@10 comparisons with each judge (Holm within each judge's
+    family, as in metrics.py); only what holds with both judges is claimed (Section 4.5)."""
+    rows = [header("Comparación", "GPT-6 Sol", "Claude Sonnet 5.5", "Significativa con")]
+    family_now = None
+    for family, system, reference, name in ROBUSTNESS:
+        if family != family_now:
+            rows.append(f"\\multicolumn{{4}}{{|l|}}{{\\textit{{{FAMILY_NAMES[family]}}}}} \\\\")
+            family_now = family
+        results = [comparison(analysis, family, system, reference) for _, analysis, _ in JUDGES]
+        rows.append(cells(name, *[f"{signed(r['mean_diff'])} ({p_text(r['p_holm'])})" for r in results],
+                          robustness_verdict(results)))
+    needs = int(comparison(ANALYSIS, "ladder", "qdrant-filtered", "qdrant-hnsw")["n"])
+    return table("tab:res-robustez",
+                 "Diferencia de nDCG@10 con cada juez y, entre paréntesis, $p_{Holm}$ dentro de la familia de "
+                 f"pruebas de cada juez ({needs} necesidades)",
+                 "|>{\\raggedright\\arraybackslash}p{5.0cm}|c|c|c|", rows, font="footnotesize")
+
+
+FACTORIAL_EFFECTS = [("F", "Filtros (F)"), ("H", "Híbrida (H)"), ("R", "Reordenamiento (R)"),
+                     ("FxH", "F $\\times$ H"), ("FxR", "F $\\times$ R"), ("HxR", "H $\\times$ R"),
+                     ("FxHxR", "F $\\times$ H $\\times$ R")]
+
+
+def factorial() -> str:
+    effects = [pd.read_csv(analysis / "factorial.csv").set_index("effect") for _, analysis, _ in JUDGES]
+    rows = [header("Efecto", "GPT-6 Sol", "$p_{Holm}$", "Claude Sonnet 5.5", "$p_{Holm}$")]
+    for effect, name in FACTORIAL_EFFECTS:
+        line = []
+        for data in effects:
+            row = data.loc[effect]
+            line += [f"{signed(row['estimate'])} [{signed(row['ci_low'])}; {signed(row['ci_high'])}]",
+                     p_text(row["p_holm"])]
+        rows.append(cells(name, *line))
+    needs = int(effects[0]["needs"].iloc[0])
+    return table("tab:res-factorial",
+                 "Diseño factorial $2^3$ de filtros, búsqueda híbrida y reordenamiento: efectos principales e "
+                 f"interacciones en nDCG@10, con IC bootstrap del 95\\,\\% ({needs} necesidades)",
+                 "|l|c|c|c|c|", rows, font="footnotesize")
+
+
+def factorial_cells() -> str:
+    data = [pd.read_csv(analysis / "factorial-cells.csv").set_index("cell") for _, analysis, _ in JUDGES]
+    names = {"D": "Ninguno (denso)", "F": "F", "H": "H", "R": "R", "FH": "F + H", "FR": "F + R",
+             "HR": "H + R", "FHR": "F + H + R (completa)"}
+    rows = [header("Componentes", "Sistema", "GPT-6 Sol", "Claude Sonnet 5.5")]
+    for cell in data[0].index:
+        rows.append(cells(names.get(cell, cell), f"\\texttt{{{data[0].at[cell, 'system']}}}",
+                          *[num(d.at[cell, "mean"], 3) for d in data]))
+    return table("tab:res-factorial-celdas", "nDCG@10 de las ocho celdas del diseño factorial con cada juez",
+                 "|l|l|c|c|", rows, font="footnotesize\\setlength{\\tabcolsep}{4pt}")
+
+
+BM25_K1 = ["0.9", "1.2", "1.6"]
+BM25_B = ["0.4", "0.75", "0.9"]
+
+
+def bm25_name(filtered: bool, k1: str, b: str) -> str:
+    base = "bm25-filtered" if filtered else "bm25"
+    # The defaults (k1 = 1.2, b = 0.75) are the systems of the pre-registered run.
+    return base if (k1, b) == ("1.2", "0.75") else f"{base}-k{k1}-b{b}"
+
+
+def bm25_grid() -> str:
+    data = summary()
+    values = {(f, k1, b): data.at[("all", bm25_name(f, k1, b)), "nDCG@10"]
+              for f in (False, True) for k1 in BM25_K1 for b in BM25_B}
+    best = {f: max((v, key) for key, v in values.items() if key[0] == f)[1] for f in (False, True)}
+
+    def cell(key) -> str:
+        text = num(values[key], 3)
+        if key == best[key[0]]:
+            text = f"\\textbf{{{text}}}"
+        if key[1:] == ("1.2", "0.75"):
+            text = f"\\underline{{{text}}}"
+        return text
+
+    rows = ["\\multirow{2}{*}{\\textbf{$k_1$}} & \\multicolumn{3}{c|}{\\textbf{BM25}} & "
+            "\\multicolumn{3}{c|}{\\textbf{BM25 + filtros}} \\\\\n        \\cline{2-7}\n"
+            "         & " + " & ".join(f"\\textbf{{$b = {b.replace('.', '{,}')}$}}" for b in BM25_B * 2) + " \\\\"]
+    for k1 in BM25_K1:
+        rows.append(cells(k1.replace(".", "{,}"), *[cell((f, k1, b)) for f in (False, True) for b in BM25_B]))
+    return table("tab:res-bm25-rejilla",
+                 "Sensibilidad de BM25 a $k_1$ y $b$: nDCG@10 en el conjunto de prueba (subrayado, los valores por "
+                 f"defecto; en negrita, el mejor de cada bloque; {needs_count()} necesidades)",
+                 "|c|c|c|c|c|c|c|", rows, small=True)
+
+
+def need_mean(system: str, measure, qrels: Path) -> float:
+    """Mean over information needs of one ir_measures measure, scored as metrics.py does (a query without
+    results scores 0)."""
+    import ir_measures
+    from metrics import load_queries
+    queries = load_queries(RETRIEVE)
+    run = list(ir_measures.read_trec_run(str(RETRIEVE / f"{system}.trec")))
+    scores = {m.query_id: m.value for m in ir_measures.iter_calc([measure], list(ir_measures.read_trec_qrels(str(qrels))), run)}
+    values = pd.Series([scores.get(q, 0.0) for q in queries.index], index=queries.index)
+    return float(values.groupby(queries["infoNeedId"]).mean().mean())
+
+
+def iteration1() -> str:
+    """The real Iteration 1 retrieval (e5-base-v2, 15 chunks, cosine >= 0.5, at most 5 jobs) next to the dense
+    system that approximated it and the final configuration. It returns at most 5 jobs, so the cut-off 10
+    measures penalise it: nDCG@5 and P@5 compare it fairly."""
+    from ir_measures import nDCG
+    data = summary()
+    qrels = RETRIEVE / f"qrels.{FINAL_JUDGE}.txt"
+    systems = [("qdrant-e5base-it1", "Iteración~1 (regla real)"),
+               ("qdrant-e5base", "Denso, e5-base-v2"),
+               ("qdrant-hybrid-rerank", "Iteración~2 (completa)")]
+    rows = [header("Sistema", "Ofertas", "P@5", "nDCG@5", "nDCG@10", "MRR", "C@5")]
+    for system, name in systems:
+        lines = [l.split()[0] for l in (RETRIEVE / f"{system}.trec").read_text().splitlines() if l.strip()]
+        per_query = len(lines) / json.loads((RETRIEVE / "config.json").read_text())["queries"]
+        rows.append(cells(name, num(per_query, 1), num(data.at[("all", system), "P@5"], 3),
+                          num(need_mean(system, nDCG @ 5, qrels), 3), num(data.at[("all", system), "nDCG@10"], 3),
+                          num(data.at[("all", system), "MRR"], 3), num(data.at[("all", system), "C@5"], 3)))
+    return table("tab:res-iteracion1",
+                 f"Recuperación real de la Iteración~1 frente a la aproximación anterior (denso con e5-base-v2) y a la "
+                 f"Iteración~2 ({needs_count()} "
+                 "necesidades, juez final; ofertas devueltas por consulta)", "|l|c|c|c|c|c|c|", rows, small=True)
+
+
+HUMAN_NAMES = {
+    "qdrant-hybrid-rerank": "completa", "qdrant-hybrid": "híbrida con filtros",
+    "qdrant-filtered-rerank": "denso + filtros + reord.", "qdrant-filtered": "denso + filtros",
+    "bm25-filtered-rerank": "BM25 + filtros + reord.", "bm25-filtered": "BM25 + filtros",
+    "qdrant-rerank-nofilter": "denso + reord.", "qdrant-hnsw": "denso", "bm25": "BM25",
+}
+
+
+def human_check() -> str:
+    """A5: condensed-list nDCG@10 with the human labels only (validation sample) against the same pairs graded
+    by the judge, so the reranker's gain is measured without an LLM judge."""
+    data = pd.read_csv(HUMAN_CHECK / "comparisons.csv")
+    data = data[data["sample"] == "validation"]
+    human = data[data["labels"] == "human"].set_index(["system", "reference"])
+    judge = data[data["labels"] == "judge"].set_index(["system", "reference"])
+    rows = [header("Comparación", "$n$", "Etiquetas humanas", "Juez, mismos pares")]
+    for key, row in human.iterrows():
+        j = judge.loc[key]
+        name = HUMAN_NAMES[key[0]]
+        rows.append(cells(f"{name[0].upper() + name[1:]} frente a {HUMAN_NAMES[key[1]]}", str(int(row["needs"])),
+                          f"{signed(row['diff'])} [{signed(row['ci_low'])}; {signed(row['ci_high'])}] ({p_text(row['p'])})",
+                          f"{signed(j['diff'])} ({p_text(j['p'])})"))
+    pairs = json.loads((HUMAN_CHECK / "report.json").read_text())["validation"]["pairs"]
+    return table("tab:res-verificacion-humana",
+                 "nDCG@10 de lista condensada con las etiquetas humanas de los "
+                 f"{pairs} pares de validación y con las del juez en los mismos pares: diferencia, IC bootstrap del "
+                 "95\\,\\% y, entre paréntesis, $p$ sin ajustar ($n$, necesidades)",
+                 "|>{\\raggedright\\arraybackslash}p{4.6cm}|c|c|c|", rows, font="footnotesize")
+
+
+def load_test() -> str:
+    levels = json.loads((LOAD / "summary.json").read_text())["levels"]
+    rows = [header("Trabajadores simultáneos", "Consultas por segundo", "p50 (ms)", "p95 (ms)")]
+    for level in levels:
+        rows.append(cells(str(level["workers"]), num(level["queriesPerSecond"], 2), thousands(round(level["p50Ms"])),
+                          thousands(round(level["p95Ms"]))))
+    requests = levels[0]["requests"]
+    return table("tab:res-carga",
+                 f"Construcción del contexto bajo carga: {requests} solicitudes por nivel con la configuración "
+                 "completa, Qdrant y la GPU del equipo de evaluación", "|c|c|c|c|", rows, small=True)
+
+
+RAGAS_CSV = "ragas-gpt-6-sol_reasoning_none_temperature_0.csv"
+CONTEXT_METRICS = [("faithfulness", "Fidelidad"), ("context_relevance", "Relevancia del contexto"),
+                   ("context_precision", "Precisión del contexto"), ("answer_relevancy", "Relevancia de la respuesta")]
+
+
+def answers_with_scores(run: Path) -> pd.DataFrame:
+    answers = pd.DataFrame([json.loads(l) for l in (run / "answers.jsonl").read_text().splitlines() if l.strip()])
+    scores = pd.read_csv(run / RAGAS_CSV).set_index("queryId")
+    data = answers.set_index("queryId")[["question"]].join(scores.drop(columns=["category", "lang"]))
+    compliance = run / "sources-compliance.csv"
+    if compliance.exists():
+        data = data.join(pd.read_csv(compliance).set_index("queryId")[["c5"]])
+    return data
+
+
+def context_metrics() -> str:
+    """A7: the four RAGAS metrics on the Iteration 1 and Iteration 2 answers, overall and on the queries with an
+    expected filter (same text in both runs), where Iteration 1 broke the constraints (A4). Within Iteration 1,
+    the answers whose sources mostly break the constraint (C@5 < 0.5) against the rest, and Pearson's r between
+    each metric and the sources' C@5."""
+    it1, it2 = answers_with_scores(GENERATE_ITER1), answers_with_scores(GENERATE)
+    common = [q for q in it1.index if q in it2.index and it1.at[q, "question"] == it2.at[q, "question"]
+              and pd.notna(it1.at[q, "faithfulness"]) and pd.notna(it2.at[q, "faithfulness"])]
+    constrained = [q for q in common if pd.notna(it1.at[q, "c5"]) and pd.notna(it2.at[q, "c5"])]
+    low = [q for q in constrained if it1.at[q, "c5"] < 0.5]
+    high = [q for q in constrained if it1.at[q, "c5"] >= 0.5]
+    rows = ["\\multirow{2}{*}{\\textbf{Medida}} & \\multicolumn{2}{c|}{\\textbf{Todas}} & "
+            "\\multicolumn{2}{c|}{\\textbf{Con restricción}} & \\multicolumn{3}{c|}{\\textbf{It.~1, con restricción, por C@5}} \\\\\n"
+            "        \\cline{2-8}\n"
+            "         & \\textbf{It.~1} & \\textbf{It.~2} & \\textbf{It.~1} & \\textbf{It.~2} & "
+            f"\\textbf{{$<$ 0,5 ({len(low)})}} & \\textbf{{$\\geq$ 0,5 ({len(high)})}} & \\textbf{{$r$}} \\\\"]
+    rows.append(cells("C@5 de las fuentes", "--", "--", num(it1.loc[constrained, "c5"].mean(), 3),
+                      num(it2.loc[constrained, "c5"].mean(), 3), num(it1.loc[low, "c5"].mean(), 3),
+                      num(it1.loc[high, "c5"].mean(), 3), "--"))
+    for metric, name in CONTEXT_METRICS:
+        r = it1.loc[constrained, [metric, "c5"]].corr().iloc[0, 1]
+        rows.append(cells(name, num(it1.loc[common, metric].mean(), 3), num(it2.loc[common, metric].mean(), 3),
+                          num(it1.loc[constrained, metric].mean(), 3), num(it2.loc[constrained, metric].mean(), 3),
+                          num(it1.loc[low, metric].mean(), 3), num(it1.loc[high, metric].mean(), 3),
+                          f"${num(r, 2)}$"))
+    return table("tab:res-pe2-contexto",
+                 f"Métricas de RAGAS (juez final) en las {len(common)} consultas comunes a las dos iteraciones y en las "
+                 f"{len(constrained)} con una restricción esperada; C@5 de las fuentes, sin juez",
+                 "|l|c|c|c|c|c|c|c|", rows, font="footnotesize\\setlength{\\tabcolsep}{4pt}")
+
+
+def rung_run(rung: str) -> Path | None:
+    matches = sorted(RUNS.glob(f"*-generate-test-{RUNG_SUFFIX[rung]}"))
+    return matches[-1] if matches else None
+
+
+def rungs() -> str | None:
+    """A6: faithfulness and context relevance of the answers generated at each rung of the ladder (same
+    generator, temperature 0), with the paired test between consecutive rungs. Skipped until every rung has
+    its RAGAS file."""
+    runs = {rung: rung_run(rung) for rung, _ in RUNGS}
+    if any(run is None or not (run / RAGAS_CSV).exists() for run in runs.values()):
+        return None
+    data = {rung: answers_with_scores(run) for rung, run in runs.items()}
+    metrics = [("faithfulness", "Fidelidad"), ("context_relevance", "Relevancia del contexto")]
+    scored = [q for q in data["full"].index
+              if all(q in d.index and all(pd.notna(d.at[q, m]) for m, _ in metrics) for d in data.values())]
+    constrained = [q for q in scored if all(pd.notna(d.at[q, "c5"]) for d in data.values())]
+    groups = [scored, constrained]
+    rows = ["\\multirow{2}{*}{\\textbf{Peldaño}} & "
+            f"\\multicolumn{{2}}{{c|}}{{\\textbf{{Todas ({len(scored)})}}}} & "
+            f"\\multicolumn{{3}}{{c|}}{{\\textbf{{Con restricción ({len(constrained)})}}}} \\\\\n"
+            "        \\cline{2-6}\n"
+            "         & \\textbf{Fidelidad} & \\textbf{Rel. contexto} & \\textbf{Fidelidad} & "
+            "\\textbf{Rel. contexto} & \\textbf{C@5} \\\\"]
+
+    def cell(rung: str, reference: str | None, ids: list[str], metric: str) -> str:
+        text = num(data[rung].loc[ids, metric].mean(), 3)
+        if reference is not None:
+            diff = (data[rung].loc[ids, metric] - data[reference].loc[ids, metric]).to_numpy()
+            text += f" ({p_text(paired_p(diff))})"
+        return text
+
+    previous = None
+    short = {"full": "+ reord. (completa)"}
+    for rung, name in RUNGS:
+        name = short.get(rung, name)
+        line = [cell(rung, previous, ids, metric) for ids in groups for metric, _ in metrics]
+        line.append(num(data[rung].loc[constrained, "c5"].mean(), 3))
+        rows.append(cells(name, *line))
+        previous = rung
+
+    def total(ids: list[str], metric: str) -> str:
+        diff = (data["full"].loc[ids, metric] - data["D"].loc[ids, metric]).to_numpy()
+        return f"{signed(diff.mean())} ({p_text(paired_p(diff))})"
+
+    rows.append(cells("Completa $-$ denso", *[total(ids, metric) for ids in groups for metric, _ in metrics],
+                      signed(data["full"].loc[constrained, "c5"].mean() - data["D"].loc[constrained, "c5"].mean())))
+    return table("tab:res-pe2-peldanos",
+                 "Fidelidad y relevancia del contexto (RAGAS, juez final) de las respuestas generadas en cada peldaño, "
+                 "en todas las respuestas puntuadas y en las que tienen una restricción esperada, con el C@5 de sus "
+                 "fuentes; entre paréntesis, $p$ de la prueba pareada frente al peldaño anterior, sin ajustar",
+                 "|l|c|c|c|c|c|", rows, font="footnotesize\\setlength{\\tabcolsep}{3pt}")
+
+
 # ---------------------------------------------------------------- key figures of the prose
 
 DATASET = Path("evaluation/datasets/queries.v2.draft.jsonl")
+# The retrieval run with the 13 systems (before the final round), to measure what the e2 pool added.
+E1_RUN = RUNS / "2026-11-17T01-31-32-1a7ec43-dirty-retrieve-test-e1"
+
+
+def pool_pairs(run: Path) -> set[tuple[str, str]]:
+    """(information need, job) pairs of a run's judged pool."""
+    rows = [json.loads(l) for l in (run / "pool.jsonl").read_text().splitlines() if l.strip()]
+    return {(r["infoNeedId"], r["jobId"]) for r in rows}
+
+
+def need_grades(run: Path, judge: str) -> dict[tuple[str, str], int]:
+    """The judge's grade of every pooled (need, job) pair; the qrels repeat it for each query of the need."""
+    lines = [l for l in (run / "queries.jsonl").read_text().splitlines() if l.strip() and not l.startswith("//")]
+    need_of = {q["id"]: q.get("infoNeedId") for q in map(json.loads, lines)}
+    grades = {}
+    for line in (run / f"qrels.{judge}.txt").read_text().splitlines():
+        if line.strip():
+            query, _, job, grade = line.split()
+            grades[(need_of[query], job)] = int(grade)
+    return {pair: grades[pair] for pair in pool_pairs(run)}
 RAGAS_REVIEW = GENERATE / "ragas-review-report.json"
 
 
@@ -597,9 +958,56 @@ def cifras() -> str:
     count("cConsultasRecuperacion", config["queries"], "consultas de recuperación")
     count("cNecesidades", needs_count(), "necesidades de información")
     count("cIlikeVacias", config["queries"] - len(ilike_answered), "consultas sin resultados con ILIKE")
-    count("cParesJuzgados", sum(1 for l in (RETRIEVE / "pool.jsonl").read_text().splitlines() if l.strip()),
-          "pares juzgados por el juez final")
-    count("cSistemas", len(PE1_SYSTEMS) + len(POST_HOC_SYSTEMS), "sistemas comparados")
+    count("cParesJuzgados", len(pool_pairs(RETRIEVE)), "pares juzgados por el juez final (agrupamiento e2)")
+    count("cSistemas", len(PE1_SYSTEMS) + len(POST_HOC_SYSTEMS), "sistemas de la corrida final y complementarios")
+    count("cSistemasEdos", len(list(RETRIEVE.glob("*.trec"))), "sistemas de la corrida e2")
+    # The pool, from the final run's 9 systems to e2: sizes, new pairs and the new relevant jobs.
+    original, e1, e2 = pool_pairs(KAPPA_RUN), pool_pairs(E1_RUN), pool_pairs(RETRIEVE)
+    count("cParesOriginal", len(original), "pares del agrupamiento de los nueve sistemas de la corrida final")
+    count("cParesNuevosEuno", len(e1 - original), "pares que agregaron los cuatro sistemas complementarios (e1)")
+    count("cParesNuevosEdos", len(e2 - e1), "pares que agregaron los sistemas de la ronda final (e2)")
+    grades = need_grades(RETRIEVE, FINAL_JUDGE)
+    new_relevant = [k for k in e2 - e1 if grades[k] >= 2]
+    count("cRelevantesNuevasEdos", len(new_relevant), "ofertas relevantes nuevas en e2")
+    count("cNecesidadesRelevantesNuevasEdos", len({need for need, _ in new_relevant}),
+          "necesidades con relevantes nuevas en e2")
+    for grade, name in [(3, "Tres"), (2, "Dos"), (1, "Uno"), (0, "Cero")]:
+        defs.append((f"cEtiqueta{name}", num(100 * sum(g == grade for g in grades.values()) / len(grades), 1),
+                     f"porcentaje de pares con etiqueta {grade} (juez final, e2)"))
+    relevant = pd.Series({need: 0 for need, _ in grades}) + pd.Series(
+        [need for (need, _), g in grades.items() if g >= 2]).value_counts()
+    relevant = relevant.fillna(0)
+    plain("cRelevantesMedia", relevant.mean(), 1, "ofertas relevantes por necesidad, media", None)
+    count("cRelevantesMin", int(relevant.min()), "ofertas relevantes por necesidad, mínimo")
+    count("cRelevantesMax", int(relevant.max()), "ofertas relevantes por necesidad, máximo")
+    count("cNecesidadesMenosDiez", int((relevant < 10).sum()), "necesidades con menos de 10 relevantes")
+    count("cNecesidadesMenosCinco", int((relevant < 5).sum()), "necesidades con menos de 5 relevantes")
+    plain("cTechoPCinco", (relevant.clip(upper=5) / 5).mean(), 2, "techo de P@5", None)
+    plain("cTechoPDiez", (relevant.clip(upper=10) / 10).mean(), 2, "techo de P@10", None)
+    # How much the e2 pool moved the 13 systems of e1 (it only adds relevant jobs to the ideal ranking).
+    before = pd.read_csv(E1_RUN / f"analysis-qrels.{FINAL_JUDGE}" / "summary.csv").set_index(["group", "system"])
+    shared = [s for s in dict(PE1_SYSTEMS) | dict(POST_HOC_SYSTEMS)]
+    change = max(abs(data.at[("all", s), "nDCG@10"] - before.at[("all", s), "nDCG@10"]) for s in shared)
+    plain("cCambioMaxEdos", change, 4, "mayor cambio de nDCG@10 de los 13 sistemas de e1 con el agrupamiento e2", None)
+    # The alternative judge (robustness, Section 6.3): its level and how it orders the e2 systems.
+    alt_grades = need_grades(RETRIEVE, ALT_JUDGE)
+    defs.append(("cEtiquetaCeroAlt", num(100 * sum(g == 0 for g in alt_grades.values()) / len(alt_grades), 1),
+                 "porcentaje de pares con etiqueta 0 (juez alternativo, e2)"))
+    alt = pd.read_csv(ALT_ANALYSIS / "summary.csv").set_index(["group", "system"])
+    systems = sorted({s for g, s in data.index if g == "all"})
+    final_ndcg = pd.Series([data.at[("all", s), "nDCG@10"] for s in systems])
+    alt_ndcg = pd.Series([alt.at[("all", s), "nDCG@10"] for s in systems])
+    plain("cSpearmanJueces", final_ndcg.rank().corr(alt_ndcg.rank()), 3,
+          "correlación de Spearman entre el nDCG@10 de los sistemas de e2 con los dos jueces", None)
+    # A5: judge-human disagreement on the labeled jobs the reranker moves up or down.
+    moves = pd.read_csv(HUMAN_CHECK / "disagreement.csv")
+    moves = moves[moves["sample"] == "validation"].set_index("move")
+    for move, name in [("promoted", "Sube"), ("demoted", "Baja")]:
+        count(f"cCasos{name}", int(moves.at[move, "pairs"]), f"ofertas etiquetadas que el reordenador {name.lower()}")
+        defs.append((f"cSoloJuez{name}", num(100 * moves.at[move, "judge_only"], 1),
+                     f"% relevante para el juez y no para el humano, ofertas que el reordenador {name.lower()}"))
+        defs.append((f"cSoloHumano{name}", num(100 * moves.at[move, "human_only"], 1),
+                     f"% relevante para el humano y no para el juez, ofertas que el reordenador {name.lower()}"))
     # Judge.
     final, local = kappa(FINAL_JUDGE), kappa("localhost_11434_llama3.1_8b")
     val = final["validation"]
@@ -671,6 +1079,16 @@ TABLES = {
     "res-pe3-generacion": latency_generation,
     "res-ann-real": ann_real,
     "res-bench-sint": bench_synthetic,
+    "res-kappa-jueces": kappa_judges,
+    "res-robustez": robustness,
+    "res-factorial": factorial,
+    "res-factorial-celdas": factorial_cells,
+    "res-bm25-rejilla": bm25_grid,
+    "res-iteracion1": iteration1,
+    "res-verificacion-humana": human_check,
+    "res-carga": load_test,
+    "res-pe2-contexto": context_metrics,
+    "res-pe2-peldanos": rungs,
 }
 
 
@@ -719,6 +1137,10 @@ def main() -> None:
     parser.add_argument("--check", type=Path, help="chapter with hand-written tables to compare against")
     args = parser.parse_args()
     generated = {name: build() for name, build in TABLES.items()}
+    # A table whose data is not there yet (the RAGAS scores of the generation rungs) is skipped.
+    for name in [n for n, tex in generated.items() if tex is None]:
+        print(f"{name}: skipped, its data is missing", file=sys.stderr)
+        del generated[name]
     if args.check:
         sys.exit(0 if check(generated, args.check) else 1)
     args.out.mkdir(parents=True, exist_ok=True)

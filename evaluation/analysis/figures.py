@@ -24,9 +24,21 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
 from matplotlib.ticker import FuncFormatter, LogLocator, MultipleLocator
 import numpy as np
 import pandas as pd
+
+# The thesis typeface (Latin Modern, review C4), shipped next to this script so every
+# machine renders the same; mathtext keeps the minus sign and digits in the same style.
+FONT = Path(__file__).resolve().parent / "fonts" / "lmroman10-regular.otf"
+font_manager.fontManager.addfont(str(FONT))
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.serif": [font_manager.FontProperties(fname=str(FONT)).get_name()],
+    "mathtext.fontset": "cm",
+    "axes.formatter.use_mathtext": True,
+})
 
 CATEGORIES = {
     "exact": "Exactas",
@@ -57,8 +69,24 @@ MUTED = "#52514e"
 GRID = "#e4e3df"
 
 
+def need_scores(analysis_dir: Path, measure: str) -> pd.DataFrame:
+    """One score per (system, information need), the mean of the need's formulations, as metrics.py."""
+    per_query = pd.read_csv(analysis_dir / "per_query.csv")
+    per_query = per_query[per_query["measure"] == measure]
+    return per_query.groupby(["system", "info_need", "category"], as_index=False)["value"].mean()
+
+
+def bootstrap_ci(values: np.ndarray, seed: int = 42, samples: int = 10_000) -> tuple[float, float]:
+    """Percentile bootstrap 95% CI of the mean over information needs."""
+    rng = np.random.default_rng(seed)
+    means = rng.choice(values, size=(samples, values.size), replace=True).mean(axis=1)
+    low, high = np.percentile(means, [2.5, 97.5])
+    return float(low), float(high)
+
+
 def ndcg_by_category(analysis_dir: Path, out_dir: Path) -> Path:
     summary = pd.read_csv(analysis_dir / "summary.csv")
+    needs = need_scores(analysis_dir, "nDCG@10")
     fig, ax = plt.subplots(figsize=(6.2, 3.4))
     x = np.arange(len(CATEGORIES))
     width = 0.26
@@ -67,7 +95,13 @@ def ndcg_by_category(analysis_dir: Path, out_dir: Path) -> Path:
             summary.loc[(summary["group"] == f"category={c}") & (summary["system"] == system), "nDCG@10"].item()
             for c in CATEGORIES
         ]
+        # 95% bootstrap CI over the category's information needs (review C4).
+        cis = [bootstrap_ci(needs.loc[(needs["system"] == system) & (needs["category"] == c), "value"].to_numpy())
+               for c in CATEGORIES]
+        errors = np.array([[v - low for v, (low, _) in zip(values, cis)], [high - v for v, (_, high) in zip(values, cis)]])
         ax.bar(x + (i - 1) * width, values, width - 0.03, color=color, label=label, zorder=2)
+        ax.errorbar(x + (i - 1) * width, values, yerr=errors, fmt="none", ecolor=INK, elinewidth=0.8, capsize=2,
+                    zorder=3)
     ax.set_xticks(x, CATEGORIES.values(), color=INK, fontsize=9)
     ax.set_ylabel("nDCG@10", color=MUTED, fontsize=9)
     ax.set_ylim(0, 1)
@@ -88,7 +122,9 @@ def ndcg_by_category(analysis_dir: Path, out_dir: Path) -> Path:
 
 
 def comma(value: float, decimals: int) -> str:
-    return f"{value:.{decimals}f}".replace(".", ",")
+    """Spanish number: decimal comma and, from 1.000 up, a thousands point."""
+    text = f"{value:,.{decimals}f}"
+    return text.translate(str.maketrans({",": ".", ".": ","}))
 
 
 def recall_latency(bench_summary: Path, out_dir: Path) -> Path:

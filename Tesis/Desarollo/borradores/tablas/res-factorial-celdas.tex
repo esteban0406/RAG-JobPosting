@@ -1,0 +1,27 @@
+\begin{table}[htbp!]
+    \centering
+    \caption{nDCG@10 de las ocho celdas del diseño factorial con cada juez}
+    \label{tab:res-factorial-celdas}
+    \footnotesize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|l|l|c|c|}
+        \hline
+        \textbf{Componentes} & \textbf{Sistema} & \textbf{GPT-6 Sol} & \textbf{Claude Sonnet 5.5} \\
+        \hline
+        Ninguno (denso) & \texttt{qdrant-hnsw} & 0{,}677 & 0{,}603 \\
+        \hline
+        F & \texttt{qdrant-filtered} & 0{,}722 & 0{,}653 \\
+        \hline
+        H & \texttt{qdrant-hybrid-nofilter} & 0{,}689 & 0{,}622 \\
+        \hline
+        R & \texttt{qdrant-rerank-nofilter} & 0{,}792 & 0{,}732 \\
+        \hline
+        F + H & \texttt{qdrant-hybrid} & 0{,}718 & 0{,}657 \\
+        \hline
+        F + R & \texttt{qdrant-filtered-rerank} & 0{,}824 & 0{,}767 \\
+        \hline
+        H + R & \texttt{qdrant-hybrid-rerank-nofilter} & 0{,}791 & 0{,}744 \\
+        \hline
+        F + H + R (completa) & \texttt{qdrant-hybrid-rerank} & 0{,}815 & 0{,}772 \\
+        \hline
+    \end{tabular}
+\end{table}

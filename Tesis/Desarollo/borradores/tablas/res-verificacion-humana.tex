@@ -1,0 +1,23 @@
+\begin{table}[htbp!]
+    \centering
+    \caption{nDCG@10 de lista condensada con las etiquetas humanas de los 298 pares de validación y con las del juez en los mismos pares: diferencia, IC bootstrap del 95\,\% y, entre paréntesis, $p$ sin ajustar ($n$, necesidades)}
+    \label{tab:res-verificacion-humana}
+    \footnotesize
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{4.6cm}|c|c|c|}
+        \hline
+        \textbf{Comparación} & \textbf{$n$} & \textbf{Etiquetas humanas} & \textbf{Juez, mismos pares} \\
+        \hline
+        Completa frente a híbrida con filtros & 42 & $+0{,}091$ [$+0{,}020$; $+0{,}167$] (0{,}017) & $+0{,}070$ (0{,}038) \\
+        \hline
+        Denso + filtros + reord. frente a denso + filtros & 42 & $+0{,}007$ [$-0{,}050$; $+0{,}063$] (0{,}828) & $-0{,}004$ (0{,}906) \\
+        \hline
+        BM25 + filtros + reord. frente a BM25 + filtros & 43 & $-0{,}001$ [$-0{,}063$; $+0{,}057$] (0{,}981) & $-0{,}015$ (0{,}557) \\
+        \hline
+        Denso + reord. frente a denso & 42 & $+0{,}028$ [$-0{,}042$; $+0{,}096$] (0{,}443) & $+0{,}007$ (0{,}854) \\
+        \hline
+        Completa frente a BM25 & 43 & $+0{,}152$ [$+0{,}044$; $+0{,}262$] (0{,}007) & $+0{,}096$ (0{,}058) \\
+        \hline
+        Completa frente a BM25 + filtros & 43 & $+0{,}103$ [$+0{,}002$; $+0{,}206$] (0{,}059) & $+0{,}062$ (0{,}151) \\
+        \hline
+    \end{tabular}
+\end{table}
