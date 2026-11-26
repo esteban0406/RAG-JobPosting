@@ -92,6 +92,14 @@ Para las consultas de recuperación se generan respuestas mediante la ruta real 
     \[
     AR = \frac{1}{n}\sum_{i=1}^{n} \cos(\mathbf{e}_q, \mathbf{e}_{q_i}).
     \]
+    \item \textbf{Relevancia del contexto} (\textit{context relevance}), agregada en la ronda final de análisis. El LLM recibe la pregunta y las ofertas recuperadas, unidas en un solo texto, y con dos \textit{prompts} distintos asigna 0 si el contexto no contiene información relevante para responderla, 1 si la contiene en parte y 2 si contiene alguna información relevante; la métrica es
+    \[
+    CR = \frac{r_1 + r_2}{4}, \qquad r_1, r_2 \in \{0, 1, 2\}.
+    \]
+    \item \textbf{Precisión del contexto sin referencia} (\textit{context precision without reference}), agregada en la misma ronda. Para cada oferta recuperada, en su orden, el LLM decide si fue útil para llegar a la respuesta generada ($v_k \in \{0, 1\}$), y la métrica es la precisión media de esos veredictos:
+    \[
+    CP = \frac{\sum_{k} v_k \cdot \frac{1}{k}\sum_{j \leq k} v_j}{\sum_{k} v_k}.
+    \]
 \end{itemize}
 Los \textit{embeddings} de la relevancia de la respuesta son los de multilingual-e5-base, el mismo modelo con que recupera el pipeline, servido localmente (\texttt{evaluation/\allowbreak ragas/\allowbreak ragas\_eval.py}). El juez de RAGAS es el juez final de los juicios de relevancia, GPT-6 Sol, con la misma configuración: sin razonamiento y a temperatura 0. Su salida admite hasta 4.096 \textit{tokens}, en lugar de los 1.024 que RAGAS fija por defecto: con ese límite, la verificación de las respuestas largas queda truncada y la métrica no puede calcularse. El contexto recuperado, cinco ofertas de hasta 2.400 caracteres cada una, cabe completo en la ventana de contexto del modelo. El juez local que se usó durante el desarrollo, en cambio, necesitó que su ventana se ampliara a 16.384 \textit{tokens} (falla D2, Sección~\ref{sec:res-fallas}). Se reporta la proporción de respuestas en las que alguna métrica no pudo calcularse, y la proporción de respuestas a consultas en español redactadas en otro idioma.
 

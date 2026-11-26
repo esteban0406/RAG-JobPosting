@@ -27,6 +27,7 @@
 10.000 | * | permutaciones de la prueba de aleatorización (metrics.py) y cota inferior del salario plausible
 1.000.000 | M06,B01 | MAX_PLAUSIBLE_SALARY (backend/src/ingestion/salary-normalizer.ts)
 0,134 | M05,M06 | RERANK_MIN_SCORE (backend/src/config/config.schema.ts), calibrado en desarrollo
+0,60 | M04,M06 | umbral de kappa binario fijado antes de anotar (sustancial, Landis y Koch), §4.4
 0,132 | M05 | mejor puntaje más bajo en desarrollo (calibración del umbral, DEV)
 0,5 | M05,M06 | umbral de similitud de la Iteración 1 (A3); desviación del ruido del benchmark; 0,5 ms
 0,75 | B01 | b = 0,75 de BM25 (backend/src/retrieval/bm25.ts)
@@ -66,7 +67,6 @@
 84 | M04,M06,B01 | % de Findwork (895 / 1.068); consultas con resultados de BM25 (E1, bm25.trec, §F)
 75 | M04 | consultas de prueba en inglés (queries.v2.draft.jsonl)
 28 | M04,M05,M06 | consultas de desarrollo (DEV); 28 desacuerdos del juez final en validación (FIN, §F)
-1.977 | M04,M06 | pares del agrupamiento de la corrida final (FIN, pool.jsonl)
 231 | B01 | ofertas con fragmentación parcial (corpus congelado)
 467 | B01 | longitud media de los fragmentos (corpus congelado)
 150.000 | B01 | mediana de los salarios informados (corpus congelado)
@@ -104,21 +104,15 @@
 0,832 | M05 | DEV, agrupamiento de 3 sistemas, 30 candidatas (§F, D3)
 0,830 | M05 | DEV, agrupamiento de 3 sistemas, 20 candidatas (§F, D3)
 13,7 | M05 | relevantes por consulta en la etapa 2 de la selección (549 pares, 3 sistemas; runs/2026-10-14T18-34-01-…-s2, §F)
-15,0 | M05,M06 | relevantes por consulta en la etapa 1 (614 pares, 6 sistemas; runs/2026-10-14T18-22-24-…-s1); etiqueta 0 en E1 (M06)
+15,0 | M05 | relevantes por consulta en la etapa 1 (614 pares, 6 sistemas; runs/2026-10-14T18-22-24-…-s1)
 1.184 | M05 | mediana de la latencia de recuperación con 30 candidatas (DEV, §F)
 788 | M05 | mediana de la latencia de recuperación con 20 candidatas (DEV, §F)
 
 # ---------------------------------------------------------------- Resultados (Cap. 6), verificadas en §F
-272 | M04,M06 | pares nuevos de E1 (2.249 − 1.977)
-19,5 | M06 | etiqueta 3 (E1, qrels por necesidad)
-8,3 | M06 | etiqueta 2
-57,1 | M06 | etiqueta 1
-46 | M06 | relevantes nuevos de E1
+46 | M06 | relevantes nuevos de E1 frente a FIN (historia del agrupamiento en §6.1)
 0,012 | M06 | bajada mínima de nDCG@10 de los ocho sistemas no ILIKE (E1 frente a FIN)
 0,018 | M06 | bajada máxima
-10,4 | M06 | relevantes por necesidad (E1)
-0,91 | M06 | techo de P@5 (E1)
-0,75 | M06,M10 | techo de P@10 (E1); 0,75 s añadidos hasta el primer token (LAT1 frente a LAT2); mediana de similitud 0,75 (A3)
+0,75 | M06,M10 | 0,75 s añadidos hasta el primer token (LAT1 frente a LAT2); mediana de similitud 0,75 (A3)
 0,19 | M06 | kappa binario mínimo con las etiquetas sin revisar (FIN, §F)
 0,37 | M06 | kappa binario máximo con las etiquetas sin revisar
 63 | M06 | pares revisados con discrepancia (FIN, §F)
@@ -273,3 +267,5 @@
 250 | M03 | participantes (Yoruk2025; extraccion-L1.md)
 42 | M03 | +42 % de precisión en el experimento A/B (Yoruk2025; extraccion-L1.md)
 247.480 | M03 | perfiles (Julianto2026; extraccion-L1.md, seleccion-propuesta.md)
+
+0,674 | M06 | recall de pgvector con orden estricto, 500.000 vectores, filtro del 1 %, ef_search = 64 (BENCH, results-scan-limit/strict.jsonl: 0,6736)
