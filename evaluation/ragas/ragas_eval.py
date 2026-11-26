@@ -178,9 +178,14 @@ async def main_async(args: argparse.Namespace) -> None:
     if unknown:
         raise SystemExit(f"unknown metrics {unknown}; known: {', '.join(METRICS)}")
     metrics = {name: factories[name]() for name in names}
-    embed_model = served_embedding_model(args.embed_url)
-    key_judges = {"answer_relevancy": f"{judge}|{embed_model}"}
-    print(f"judge={judge} embeddings={embed_model}")
+    # Only answer relevancy embeds; the other metrics run without the embedding server.
+    key_judges = {}
+    if "answer_relevancy" in metrics:
+        embed_model = served_embedding_model(args.embed_url)
+        key_judges["answer_relevancy"] = f"{judge}|{embed_model}"
+        print(f"judge={judge} embeddings={embed_model}")
+    else:
+        print(f"judge={judge}")
     lock, sem = asyncio.Lock(), asyncio.Semaphore(args.concurrency)
 
     async def evaluate_row(row):
