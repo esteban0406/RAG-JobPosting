@@ -85,7 +85,7 @@ BENCH_EXACT_FILTERED = Path("evaluation/bench/results-scan-limit/exact-filtered.
 PE1_SYSTEMS = [
     ("ilike", "ILIKE"),
     ("bm25", "BM25"),
-    ("qdrant-e5base", "Denso, e5-base-v2 (Iteración~1)"),
+    ("qdrant-e5base", "Denso, e5-base-v2"),
     ("pg-exact", "Denso, pgvector exacto"),
     ("pg-hnsw", "Denso, pgvector HNSW"),
     ("qdrant-hnsw", "Denso, Qdrant HNSW"),
