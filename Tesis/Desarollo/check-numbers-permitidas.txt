@@ -36,7 +36,7 @@
 0,02 | M05 | regla de selección del reordenador (preregistrada)
 0,01 | M05,M06 | regla de 20 frente a 30 candidatas (M05); 0,01 a 0,09 del benchmark con e5-base-v2 (BENCH, §F)
 14 | M04,M05,M06 | 14 comparaciones de la familia de líneas base (diseño); fechas «14 de octubre»; 14 de 20 respuestas (GEN, ragas-review-report.json)
-1.024 | M06,B01 | límite de tokens del segundo intento de Claude Sonnet 5.5 (sufijo max_tokens_1024 de su kappa-*.json); max_tokens por defecto de RAGAS (comentario en ragas_eval.py, B01)
+1.024 | M05,M06,B01 | límite de tokens del segundo intento de Claude Sonnet 5.5 (sufijo max_tokens_1024 de su kappa-*.json); max_tokens por defecto de RAGAS (comentario en ragas_eval.py, B01)
 4.096 | M06,B01 | ventana por defecto de Ollama (D2, M06) y --max-tokens 4096 de ragas_eval.py (B01)
 35 | M06 | pausa de 35 s entre solicitudes (configuración de LAT2)
 0.8.2 | M04 | versión de pgvector fijada (docker-compose)
@@ -44,7 +44,7 @@
 0.8 | B01 | versión de pgvector desde la que hay barrido iterativo
 3600 | M05 | AMD Ryzen 5 3600 (equipo de evaluación)
 3060 | M05 | GeForce RTX 3060 (equipo de evaluación)
-1.000 | M04,M06,M10,B01,M03 | umbral de 1.000 ms (Bai2017); unas 1.000 consultas del benchmark real; unas 1.000 qps de Qdrant (BENCH, §F)
+1.000 | M04,M05,M06,M10,B01,M03 | umbral de 1.000 ms (Bai2017); unas 1.000 consultas del benchmark real; unas 1.000 qps de Qdrant (BENCH, §F)
 500 | M04,M06,M03,M10 | umbral de 500 ms (Arapakis2014, Bai2017)
 20.000 | M06 | hnsw.max_scan_tuples por defecto (documentación de pgvector)
 
@@ -271,3 +271,10 @@
 0,674 | M06 | recall de pgvector con orden estricto, 500.000 vectores, filtro del 1 %, ef_search = 64 (BENCH, results-scan-limit/strict.jsonl: 0,6736)
 12,73 | M06 | gasto de OpenAI del 26-nov-2026 (UTC), panel de facturación de la organización (captura del autor, 26-nov)
 6,62 | M06 | gasto de Anthropic del 26-nov-2026 (UTC) con la clave «Tesis», todo Claude Sonnet 5.5 (captura del autor del panel Cost, 26-nov)
+0,347 | M06 | nDCG@10 de BM25 en en-sv-15 (e2, analysis-qrels.<juez final>/per_query.csv), ejemplo de §6.3.3
+0,917 | M06 | nDCG@10 de la configuración completa en en-sv-15 (misma fuente)
+2.100 | M05 | líneas agregadas en backend/src fuera de eval/, cli/ y pruebas desde a80e579 (3-sep-2026): git diff --shortstat a80e579 HEAD (2.141)
+39 | M05 | archivos del servidor cambiados en esa misma comparación
+24 | M05 | archivos de prueba del servidor en a80e579
+43 | M05 | archivos de prueba del servidor en la versión evaluada (git ls-files 'backend/*.spec.ts')
+304 | M05 | pruebas que pasan con pnpm test (39 suites, 26-nov-2026)

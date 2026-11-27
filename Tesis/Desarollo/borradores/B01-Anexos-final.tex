@@ -44,6 +44,11 @@ Las consultas de desajuste de vocabulario pueden compartir algunos términos con
 
 Dos decisiones fijan la interpretación de las restricciones: una oferta sin salario informado no cumple un salario mínimo, y una consulta por trabajo \textit{freelance} acepta ofertas de contrato o \textit{freelance}, porque las fuentes etiquetan así el trabajo independiente. Las consultas sin restricciones que podrían leerse como si las tuvieran incluyen un conjunto vacío de filtros esperados. La cobertura del corpus se verificó con SQL para cada necesidad, contando las ofertas que cumplen todas sus condiciones; ocho necesidades tienen solo una o dos y se conservaron (Sección~\ref{sec:met-validez}).
 
+La Tabla~\ref{tab:anx-consultas-prueba} lista las consultas del conjunto de prueba, con la categoría y el idioma de cada una; las españolas comparten el número de su contraparte en inglés.
+
+% Generada por evaluation/analysis/annexes.mjs; no editar a mano.
+\input{tablas/anx-consultas-prueba}
+
 \section{Configuración de BM25}
 \label{anx:bm25}
 
@@ -53,6 +58,14 @@ BM25 \citep{Robertson2009} usa $k_1 = 1{,}2$ y $b = 0{,}75$, con la variante de 
 \label{anx:juez-final}
 
 La elección del juez final siguió tres criterios. Primero, el juez debía pertenecer a una familia de modelos distinta de las del juez local y la ingesta (Llama) y del generador y el modelo de reordenamiento (Qwen). Segundo, debía responder con la etiqueta sin un razonamiento extenso previo y con temperatura 0, como prevé el procedimiento; se descartaron por eso los modelos cuyo razonamiento no puede desactivarse. Tercero, se prefirió el modelo con el que se validó el procedimiento en la literatura: GPT-4o \citep{Upadhyay2024}. La elección se confirma con la parte de calibración de la muestra humana antes de la corrida final: esos pares se juzgan con GPT-4o, con GPT-6 Sol sin razonamiento y con Claude Sonnet 5.5, y GPT-4o solo se reemplaza si otro modelo supera su kappa binario en más de 0,05. La regla se fijó antes de anotar la muestra. Al aplicarla, GPT-6 Sol y Claude Sonnet 5.5 superaron a GPT-4o en más de 0,26 y quedaron a 0,022 entre sí; el empate se resolvió con el segundo criterio a favor de GPT-6 Sol, porque Claude Sonnet 5.5 no admite una temperatura fija. Claude Sonnet 5.5 quedó como juez alternativo (Sección~\ref{sec:res-juez}).
+
+\section{Prompt del juez de relevancia}
+\label{anx:prompt-juez}
+
+El juez recibe, por cada par de necesidad y oferta, el siguiente \textit{prompt}, adaptado de UMBRELA \citep{Upadhyay2024} con la regla de condiciones duras (Sección~\ref{sec:met-juicios}); \texttt{<search need>} es el texto de la necesidad de información y \texttt{<job card>}, la ficha de la oferta. El texto se reproduce del código que se ejecutó, en inglés, como lo recibe el modelo.
+
+% Generado por evaluation/analysis/annexes.mjs; no editar a mano.
+\input{tablas/anx-prompt-juez}
 
 \section{Fórmulas de las métricas}
 \label{anx:formulas}
@@ -295,6 +308,11 @@ Como las fuentes suelen etiquetar el trabajo independiente como contrato, una co
 El filtro se aplica dentro de cada motor, durante la búsqueda y no sobre sus resultados: Qdrant lo evalúa sobre la carga útil de los puntos, pgvector lo incorpora a la consulta SQL, con barridos iterativos cuando usa el índice, y BM25 descarta las ofertas que no lo cumplen antes de cortar en 50. Una oferta sin salario informado nunca cumple una condición de salario. El índice BM25 se mantiene en memoria sobre el título, las habilidades y la descripción de cada oferta. El perfil que se antepone a la consulta cuando el usuario cargó un currículo contiene sus tres cargos más recientes y sus diez habilidades principales. El modelo de reordenamiento recibe el encabezado de la oferta (título, empresa, ubicación, tipo de contrato y salario) y sus fragmentos, hasta 2.000 caracteres.
 
 El encabezado de cada bloque de contexto incluye el título, la empresa, la ubicación, el tipo de contrato, el salario y la similitud, y el bloque se limita a 2.400 caracteres. La etapa de detección de campos identifica si la consulta pregunta por salario, beneficios, requisitos, habilidades o responsabilidades. En la ruta híbrida, si una de las dos rutas falla, se responde con la otra.
+
+El generador recibe como mensaje de sistema el texto siguiente, en el que \texttt{<job postings>} son los bloques de contexto de las cinco ofertas, y la pregunta del usuario como mensaje aparte. La instrucción de idioma es la que agregó la Iteración~2 (falla A6).
+
+% Generado por evaluation/analysis/annexes.mjs; no editar a mano.
+\input{tablas/anx-prompt-generador}
 
 \section{Diseño de la migración}
 \label{anx:migracion}

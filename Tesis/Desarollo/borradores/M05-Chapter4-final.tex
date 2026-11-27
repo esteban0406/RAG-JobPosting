@@ -106,9 +106,9 @@ La Figura~\ref{fig:art-pipeline} resume el recorrido de una consulta y la Tabla~
         \hline
         \multicolumn{4}{|l|}{\textit{Solo en la evaluación}} \\
         \hline
-        Jueces & \multicolumn{3}{>{\raggedright\arraybackslash}p{11.5cm}|}{GPT-6 Sol sin razonamiento y con temperatura 0, para la relevancia y para RAGAS; Llama 3.1 8B, local, solo durante el desarrollo del protocolo} \\
+        Jueces & \multicolumn{3}{>{\raggedright\arraybackslash}p{11.5cm}|}{Juez final: GPT-6 Sol (\texttt{gpt-6-sol}, OpenAI), sin razonamiento y con temperatura 0, para la relevancia y para RAGAS. Juez alternativo: Claude Sonnet 5.5 (\texttt{claude-sonnet-5-5}, Anthropic), con su temperatura por defecto y hasta 1.024 \textit{tokens}, para la relevancia. Juez local: Llama 3.1 8B (\texttt{llama3.1:8b}, Ollama), solo durante el desarrollo del protocolo} \\
         \hline
-        Fechas de las corridas (2026) & \multicolumn{3}{>{\raggedright\arraybackslash}p{11.5cm}|}{Recuperación: 14 de octubre y 16--17 de noviembre (sistemas complementarios); generación: 14 de octubre; latencia: 14 y 15 de octubre y 1 de noviembre; juicios de relevancia: 13--14 y 16 de noviembre; RAGAS: 14 y 16 de noviembre} \\
+        Fechas de las corridas (2026) & \multicolumn{3}{>{\raggedright\arraybackslash}p{11.5cm}|}{Recuperación: 14 de octubre y 16--17 de noviembre (sistemas complementarios); generación: 14 de octubre; latencia: 14 y 15 de octubre y 1 de noviembre; juicios de relevancia: 13--14 y 16 de noviembre; RAGAS: 14 y 16 de noviembre; ronda final de análisis (sistemas nuevos, juez alternativo, métricas de contexto, generación por peldaño y carga): 26 de noviembre} \\
         \hline
         Equipo & \multicolumn{3}{>{\raggedright\arraybackslash}p{11.5cm}|}{AMD Ryzen 5 3600 (6 núcleos, 12 hilos), 16 GB de RAM y GPU NVIDIA GeForce RTX 3060 de 12 GB, que ejecuta el modelo de \textit{embeddings} y el de reordenamiento} \\
         \hline
@@ -318,3 +318,46 @@ El modelo de reordenamiento, el número de candidatas y el umbral de la compuert
 Todas las variantes mejoraron entre 0,06 y 0,10 el nDCG@10 de la recuperación sin reordenamiento (Tabla~\ref{tab:art-rerank-dev}). Qwen3-Reranker-0.6B sin instrucción quedó a 0,019 de la mejor variante, y la regla lo eligió por ser más simple. Pasar de 30 a 20 candidatas cambió el nDCG@10 de 0,832 a 0,830 y redujo la mediana de la latencia de recuperación de 1.184 a 788~ms, así que se adoptaron 20. El 0,832 de la variante con 30 candidatas no coincide con el 0,820 de la Tabla~\ref{tab:art-rerank-dev} porque cada etapa de la regla se juzgó con su propio agrupamiento (Sección~\ref{sec:met-juicios}). Las listas de la variante son idénticas en las dos etapas y sus 540 pares comunes tienen las mismas etiquetas, pero la etapa~1 agrupó las listas de seis variantes, con 15,0 ofertas relevantes por consulta, y la etapa~2 las de tres, con 13,7. Con menos ofertas relevantes, el ordenamiento ideal con que se normaliza el nDCG es menor, y la misma lista obtiene un valor más alto. Las dos cantidades de candidatas se compararon dentro de la etapa~2, con el mismo agrupamiento, de modo que la decisión no depende de esa diferencia. El mejor puntaje más bajo entre las consultas de desarrollo fue 0,132 y el siguiente 0,134; las diez consultas fuera de dominio quedaron por debajo de 0,09, de modo que el umbral de 0,134 cumplió la condición y se adoptó.
 
 Los juicios de relevancia de esta selección los dio el juez local (Llama 3.1 8B), el único disponible entonces, cuyo acuerdo con las etiquetas humanas resultó después moderado ($\kappa$ binario de \cKappaLocal, Sección~\ref{sec:res-juez}). La regla se aplicó, por tanto, con el juez de desarrollo. El aporte del reordenamiento se confirmó después en el conjunto de prueba con el juez final (\cDifReord{} de nDCG@10, Sección~\ref{sec:res-pe1}).
+
+\section{Lo que se construyó en este trabajo}
+\label{sec:art-contribucion}
+
+JobAI existía antes de esta tesis. Entre marzo y septiembre de 2026, el autor construyó la plataforma: la ingesta programada de las tres fuentes con su análisis estructurado y su fragmentación tipada, el almacenamiento en pgvector, el clasificador con sus plantillas SQL, un pipeline RAG con una sola búsqueda densa y la aplicación web con autenticación, ofertas guardadas y análisis del currículo. Lo que se construyó durante la tesis, en octubre y noviembre de 2026, se divide en tres partes. La primera son los cambios del sistema de las dos iteraciones: la interfaz de almacén vectorial con sus implementaciones para pgvector y Qdrant, la consulta y el índice corregidos, las correcciones de las fallas de la Sección~\ref{sec:res-fallas}, los filtros aplicados dentro de cada motor, el índice BM25 con la fusión RRF, el servidor de \textit{embeddings} y reordenamiento en la GPU con la compuerta de ausencia de resultados, el modelo multilingüe y la regla de idioma; fuera del arnés de evaluación y de las pruebas, suman unas 2.100 líneas nuevas en 39 archivos del servidor. La segunda es el arnés de evaluación: ocho comandos de la interfaz de línea de comandos (\texttt{eval:retrieve}, \texttt{eval:pool}, \texttt{eval:judge}, \texttt{eval:kappa-export}, \texttt{eval:generate}, \texttt{eval:aggregation}, \texttt{eval:latency} y \texttt{eval:load}) que ejecutan cada corrida con el código del propio sistema y la registran, el juez extendido a varios proveedores, el entorno de RAGAS y los \textit{scripts} de análisis que producen las tablas y figuras de este documento. La tercera es el \textit{benchmark} de almacenes vectoriales con datos sintéticos.
+
+La Tabla~\ref{tab:art-requisitos} reconstruye, a partir de las brechas que motivaron cada iteración, los requisitos que guiaron esos cambios y cómo se verificó cada uno. Además de la evaluación, cada cambio quedó cubierto por pruebas unitarias: los archivos de prueba del servidor pasaron de 24 a 43, y las 304 pruebas pasan en la versión evaluada, incluidas las de la compuerta, la relajación del filtro y la respuesta cuando el reordenador no está disponible.
+
+\begin{table}[htbp!]
+    \centering
+    \caption{Requisitos de los cambios hechos en este trabajo y su verificación}
+    \label{tab:art-requisitos}
+    \footnotesize
+    \begin{tabular}{|c|>{\raggedright\arraybackslash}p{6.6cm}|>{\raggedright\arraybackslash}p{6.2cm}|}
+        \hline
+        \textbf{Id} & \textbf{Requisito} & \textbf{Verificación} \\
+        \hline
+        \multicolumn{3}{|l|}{\textit{Funcionales}} \\
+        \hline
+        RF1 & Recuperar ofertas por su significado, también con consultas en español & nDCG@10 frente a BM25 y por idioma (Sección~\ref{sec:res-pe1}) \\
+        \hline
+        RF2 & Aplicar las restricciones de salario, modalidad y tipo de contrato durante la búsqueda, en los dos motores y en BM25 & Cumplimiento de restricciones sin juez (C@5) y pruebas del filtro \\
+        \hline
+        RF3 & Responder que no hay ofertas relevantes cuando ninguna lo es & Consultas fuera de dominio (Sección~\ref{sec:res-pe1}) \\
+        \hline
+        RF4 & Responder en el idioma de la pregunta & Idioma de las respuestas (falla A6) \\
+        \hline
+        RF5 & Cambiar de motor vectorial por configuración, sin cambiar el resto del sistema & Coincidencia de la búsqueda exacta entre motores (Sección~\ref{sec:art-vectorial}) \\
+        \hline
+        RF6 & Evaluar el sistema con su propio código y registrar cada corrida & Configuración registrada por corrida; listas reproducidas en corridas posteriores \\
+        \hline
+        \multicolumn{3}{|l|}{\textit{No funcionales}} \\
+        \hline
+        RNF1 & Agregar menos de 1.000~ms hasta el primer \textit{token} & Latencia por etapa (Sección~\ref{sec:res-pe3}) \\
+        \hline
+        RNF2 & Degradarse sin fallar: relajar un filtro que no deja candidatas y conservar el orden de la fusión si el reordenador no responde & Pruebas unitarias del pipeline \\
+        \hline
+        RNF3 & Repetir el análisis sin nuevas llamadas a modelos & Cachés de veredictos, clasificaciones y respuestas; tablas generadas por \textit{script} \\
+        \hline
+        RNF4 & Conocer el costo por consulta y la capacidad bajo carga & Costo y prueba de carga (Sección~\ref{sec:res-pe3}) \\
+        \hline
+    \end{tabular}
+\end{table}
