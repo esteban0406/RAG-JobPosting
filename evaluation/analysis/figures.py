@@ -53,11 +53,11 @@ SYSTEMS = {
     "qdrant-hybrid-rerank": ("Configuración completa", "#1baf7a"),
 }
 # Store benchmark: one hue per engine; pgvector's iterative scan is the same
-# engine, so it keeps the hue and changes the line style.
+# engine, so it keeps a darker shade of the hue and changes line style and marker.
 ENGINES = {
-    ("pgvector", "off"): ("pgvector", "#eb6834", "-"),
-    ("pgvector", "relaxed_order"): ("pgvector, barrido iterativo", "#eb6834", "--"),
-    ("qdrant", "n/a"): ("Qdrant", "#2a78d6", "-"),
+    ("pgvector", "off"): ("pgvector", "#eb6834", "-", "o"),
+    ("pgvector", "relaxed_order"): ("pgvector, barrido iterativo", "#9c3a12", "--", "s"),
+    ("qdrant", "n/a"): ("Qdrant", "#2a78d6", "-", "o"),
 }
 SCENARIOS = [
     ("real", "none", "Corpus real (4.013), sin filtro"),
@@ -133,11 +133,11 @@ def recall_latency(bench_summary: Path, out_dir: Path) -> Path:
     fig, axes = plt.subplots(1, len(SCENARIOS), figsize=(7.4, 2.9), sharey=True)
     for ax, (dataset, filt, title) in zip(axes, SCENARIOS):
         part = bench[(bench["dataset"] == dataset) & (bench["filter"] == filt)]
-        for (engine, iterative), (label, color, style) in ENGINES.items():
+        for (engine, iterative), (label, color, style, marker) in ENGINES.items():
             line = part[(part["engine"] == engine) & (part["iterative"] == iterative)].sort_values("ef")
             if line.empty or (filt == "none" and iterative == "relaxed_order"):
                 continue
-            ax.plot(line["p50_ms"], line["recall"], style, color=color, linewidth=2, marker="o",
+            ax.plot(line["p50_ms"], line["recall"], style, color=color, linewidth=2, marker=marker,
                     markersize=4, markeredgecolor="white", markeredgewidth=1, label=label, zorder=3)
         ax.set_xscale("log")
         ax.set_title(title, color=INK, fontsize=8.5)

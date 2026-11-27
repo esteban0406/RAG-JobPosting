@@ -246,9 +246,9 @@ def ladder() -> str:
                                     ("qdrant-hybrid", "qdrant-filtered", "+ híbrida"),
                                     ("qdrant-hybrid-rerank", "qdrant-hybrid", "+ reordenamiento")]:
         row = steps.loc[(system, reference)]
-        rows.append(cells(name, num(data.at[("all", system), "nDCG@10"], 3), diff_ci(row), num(row["p_holm"], 3)))
+        rows.append(cells(name, num(data.at[("all", system), "nDCG@10"], 3), diff_ci(row), p_text(row["p_holm"])))
     row = steps.loc[("qdrant-hybrid-rerank", "qdrant-hnsw")]
-    rows.append(cells("Iteración completa frente al denso", "--", diff_ci(row), num(row["p_holm"], 3)))
+    rows.append(cells("Completa frente a denso", "--", diff_ci(row), p_text(row["p_holm"])))
     return table("tab:res-escalera",
                  "Escalera de componentes: nDCG@10 y diferencia con el peldaño anterior, con IC bootstrap del 95\\,\\% "
                  f"({needs_count()} necesidades)", "|l|c|c|c|", rows)
@@ -289,7 +289,7 @@ def compliance() -> str:
     rows = [header("Sistema", "C@5", "C@10")]
     rows += system_rows(LADDER_SYSTEMS, lambda s: [num(data.at[("all", s), m], 3) for m in ("C@5", "C@10")], 3)
     return table("tab:res-restricciones",
-                 f"Cumplimiento de restricciones en las 5 y 10 primeras posiciones ({needs} necesidades)",
+                 f"Cumplimiento de restricciones en las 5 y 10 primeras posiciones ({needs} necesidades con filtros esperados)",
                  "|l|c|c|", rows)
 
 
@@ -635,12 +635,11 @@ def factorial_cells() -> str:
     data = [pd.read_csv(analysis / "factorial-cells.csv").set_index("cell") for _, analysis, _ in JUDGES]
     names = {"D": "Ninguno (denso)", "F": "F", "H": "H", "R": "R", "FH": "F + H", "FR": "F + R",
              "HR": "H + R", "FHR": "F + H + R (completa)"}
-    rows = [header("Componentes", "Sistema", "GPT-6 Sol", "Claude Sonnet 5.5")]
+    rows = [header("Componentes", "GPT-6 Sol", "Claude Sonnet 5.5")]
     for cell in data[0].index:
-        rows.append(cells(names.get(cell, cell), f"\\texttt{{{data[0].at[cell, 'system']}}}",
-                          *[num(d.at[cell, "mean"], 3) for d in data]))
+        rows.append(cells(names.get(cell, cell), *[num(d.at[cell, "mean"], 3) for d in data]))
     return table("tab:res-factorial-celdas", "nDCG@10 de las ocho celdas del diseño factorial con cada juez",
-                 "|l|l|c|c|", rows, font="footnotesize\\setlength{\\tabcolsep}{4pt}")
+                 "|l|c|c|", rows)
 
 
 BM25_K1 = ["0.9", "1.2", "1.6"]

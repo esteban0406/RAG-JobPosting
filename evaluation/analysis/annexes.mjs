@@ -47,7 +47,7 @@ const card = jobCard({
 writeFileSync(join(out, 'anx-prompt-juez.tex'),
   header(`backend/src/eval/relevance/umbrela.ts (${PROMPT_VERSION})`) +
   block(umbrelaPrompt('<search need>', '<job card>')) +
-  'La ficha de la oferta (\\texttt{<job card>}) tiene este formato; los campos sin dato dicen \\texttt{not stated}:\n' +
+  'La ficha de la oferta (\\texttt{<job card>}) tiene este formato; los campos sin dato dicen \\texttt{not stated}, y \\texttt{Remote} vale \\texttt{yes} o \\texttt{not stated}:\n' +
   block(card));
 
 // Generator: system message with the context placeholder, and the relaxed-filter variant's extra line.
