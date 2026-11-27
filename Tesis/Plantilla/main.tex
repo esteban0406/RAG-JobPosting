@@ -53,6 +53,13 @@
   {-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}{\normalfont\normalsize\bfseries\singuion}}
 \makeatother
 \newcommand{\pendiente}[1]{\textcolor{red}{[Pendiente: #1]}}
+% Fuente de cada figura y tabla (revisión C4): se agrega sola al final de todo flotante; un flotante con
+% otra fuente redefine \fuentepordefecto dentro de su entorno, y los longtable la escriben con \fuente.
+\RequirePackage{etoolbox}
+\newcommand{\fuente}[1]{\par\vspace{0.3em}{\footnotesize Fuente: #1}\par}
+\newcommand{\fuentepordefecto}{elaboración propia}
+\AtEndEnvironment{figure}{\fuente{\fuentepordefecto}}
+\AtEndEnvironment{table}{\fuente{\fuentepordefecto}}
 
 
 \title{Evaluaci\'on por componentes de un pipeline de \textit{Retrieval-Augmented Generation} para la b\'usqueda de empleo remoto: el caso JobAI}
@@ -70,11 +77,13 @@
 \begin{document}
     % \layout{}
 	
+	% Páginas preliminares en números romanos, contando la portada; el cuerpo empieza en 1 con la Introducción.
+	\pagenumbering{roman}
 	\maketitle
 	% P\'aginas opcionales de plantilla: se completan en la versi\'on final.
-	% \input{FrontMatter/F01-Approval}
+	\input{FrontMatter/F01-Approval}
 	% \input{FrontMatter/F02-Dedication}
-	% \input{FrontMatter/F03-Acknowledgements}
+	\input{FrontMatter/F03-Acknowledgements}
 	% Resumen
  	\input{FrontMatter/F04-Abstract}
 	
@@ -87,7 +96,7 @@
     \listoftables
     % Lista de siglas.
     \input{FrontMatter/F05-Symbols}
- 	% \input{FrontMatter/F06-Glossary}
+ 	\input{FrontMatter/F06-Glossary}
     
     
     % A partir de este punto se crea la estructura del documento con un archivo por capitulo conservando la siguiente jerarquía
@@ -97,6 +106,8 @@
     %           - subsubsection (subsubsección)
     
     % Introduction
+    \clearpage
+    \pagenumbering{arabic}
     \chapter{Introducci\'on}
     \input{MainMatter/Cap0/M01-Introduction}
     

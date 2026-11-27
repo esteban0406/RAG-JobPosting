@@ -10,7 +10,7 @@ La Tabla~\ref{tab:met-iteraciones} resume los resultados registrados en el histo
 
 \begin{table}[htbp!]
     \centering
-    \caption{Iteraciones previas de diseño-evaluación registradas en el historial de JobAI (15 consultas, $k=5$)}
+    \caption{Iteraciones de diseño y evaluación anteriores a este trabajo, registradas en el historial de JobAI (15 consultas, $k=5$)}
     \label{tab:met-iteraciones}
     \begin{tabular}{|p{6.2cm}|p{2.6cm}|c|c|c|}
         \hline
@@ -52,7 +52,7 @@ La Tabla~\ref{tab:anx-consultas-prueba} lista las consultas del conjunto de prue
 \section{Configuración de BM25}
 \label{anx:bm25}
 
-BM25 \citep{Robertson2009} usa $k_1 = 1{,}2$ y $b = 0{,}75$, con la variante de IDF de Lucene, que mantiene positivos los puntajes de los términos muy frecuentes. Indexa el título, las habilidades y la descripción de cada oferta como un solo campo. El texto se pasa a minúsculas y se le quitan las tildes; se conservan como términos tokens del tipo \texttt{c++}, \texttt{c\#} y \texttt{.net}; se eliminan 34 palabras vacías del inglés, y los plurales se reducen con una regla ligera de tipo \textit{S-stemmer} en lugar del algoritmo de Porter, para no confundir términos técnicos. Es la misma implementación que usa el pipeline en la búsqueda híbrida.
+BM25 \citep{Robertson2009} usa $k_1 = 1{,}2$ y $b = 0{,}75$, con la variante de IDF de Lucene, que mantiene positivos los puntajes de los términos muy frecuentes. Indexa el título, las habilidades y la descripción de cada oferta como un solo campo. El texto se pasa a minúsculas y se le quitan las tildes; se conservan como términos los \textit{tokens} del tipo \texttt{c++}, \texttt{c\#} y \texttt{.net}; se eliminan 34 palabras vacías del inglés, y los plurales se reducen con una regla ligera de tipo \textit{S-stemmer} en lugar del algoritmo de Porter, para no confundir términos técnicos. Es la misma implementación que usa el pipeline en la búsqueda híbrida.
 
 \section{Elección del juez final}
 \label{anx:juez-final}
@@ -62,7 +62,7 @@ La elección del juez final siguió tres criterios. Primero, el juez debía pert
 \section{Prompt del juez de relevancia}
 \label{anx:prompt-juez}
 
-El juez recibe, por cada par de necesidad y oferta, el siguiente \textit{prompt}, adaptado de UMBRELA \citep{Upadhyay2024} con la regla de condiciones duras (Sección~\ref{sec:met-juicios}); \texttt{<search need>} es el texto de la necesidad de información y \texttt{<job card>}, la ficha de la oferta. El texto se reproduce del código que se ejecutó, en inglés, como lo recibe el modelo.
+El juez recibe, por cada par de necesidad y oferta, el siguiente prompt, adaptado de UMBRELA \citep{Upadhyay2024} con la regla de condiciones duras (Sección~\ref{sec:met-juicios}); \texttt{<search need>} es el texto de la necesidad de información y \texttt{<job card>}, la ficha de la oferta. El texto se reproduce del código que se ejecutó, en inglés, como lo recibe el modelo.
 
 % Generado por evaluation/analysis/annexes.mjs; no editar a mano.
 \input{tablas/anx-prompt-juez}
@@ -105,7 +105,7 @@ Para las consultas de recuperación se generan respuestas mediante la ruta real 
     \[
     AR = \frac{1}{n}\sum_{i=1}^{n} \cos(\mathbf{e}_q, \mathbf{e}_{q_i}).
     \]
-    \item \textbf{Relevancia del contexto} (\textit{context relevance}), agregada en la ronda final de análisis. El LLM recibe la pregunta y las ofertas recuperadas, unidas en un solo texto, y con dos \textit{prompts} distintos asigna 0 si el contexto no contiene información relevante para responderla, 1 si la contiene en parte y 2 si contiene alguna información relevante; la métrica es
+    \item \textbf{Relevancia del contexto} (\textit{context relevance}), agregada en la ronda final de análisis. El LLM recibe la pregunta y las ofertas recuperadas, unidas en un solo texto, y con dos prompts distintos asigna 0 si el contexto no contiene información relevante para responderla, 1 si la contiene en parte y 2 si contiene alguna información relevante; la métrica es
     \[
     CR = \frac{r_1 + r_2}{4}, \qquad r_1, r_2 \in \{0, 1, 2\}.
     \]
@@ -132,7 +132,23 @@ Para que la verificación no dependiera del autor, la hicieron dos anotadores ex
 
 La verificación necesitó dos rondas. En la primera, la guía no tenía la tercera regla, y los dos anotadores se apartaron del criterio en direcciones opuestas: uno marcó como no sostenidas unidades que omitían requisitos de la oferta, y el otro marcó como no sostenidas casi la mitad de sus unidades, incluidas cifras y títulos copiados literalmente de las ofertas, porque juzgó si la unidad servía para la búsqueda. Se agregó la tercera regla a la guía, con la aclaración de que no importa si la oferta encaja con la consulta, y se envió la misma a ambos. El segundo anotador repitió su mitad completa en una página vacía, sin ver sus marcas anteriores; el primero revisó las unidades que había marcado como no sostenidas, porque su desviación solo podía producir esa marca. Solo se reporta la segunda ronda; la primera se conserva en el repositorio.
 
-\section{Búsqueda bibliográfica}
+\section{Datos sintéticos y protocolo del \textit{benchmark}}
+\label{anx:sinteticos}
+
+Cada vector sintético se obtiene interpolando dos vectores reales del corpus y agregando ruido gaussiano escalado por la desviación estándar de cada dimensión, para luego normalizarlo. La magnitud del ruido se calibra de modo que la distribución de similitudes al vecino más cercano se parezca a la del corpus real; la diferencia se cuantifica con el estadístico de Kolmogórov-Smirnov. Cada vector sintético hereda los atributos estructurados de la oferta de la que proviene. No se evaluó un conjunto de un millón de vectores porque el doble de la memoria pico que alcanzó PostgreSQL con 500.000 no cabe en el límite de memoria común a ambos motores sin alterar la configuración de uno de ellos.
+
+Se emplean unas 1.000 consultas: las del conjunto de prueba más títulos de ofertas del corpus. La verdad de referencia son los 100 vecinos más cercanos exactos, calculados por fuerza bruta, también bajo cada filtro. En pgvector se comparan los barridos iterativos del índice (\texttt{hnsw.\allowbreak iterative\_scan}), disponibles desde la versión 0.8, frente a su ausencia. Para cada configuración se registran siete medidas:
+\begin{itemize}
+    \item \textit{recall}@10;
+    \item latencia p50, p95 y p99;
+    \item consultas por segundo con 1 y con 8 clientes concurrentes;
+    \item completitud, es decir, si se devolvieron $k$ resultados;
+    \item tiempo de construcción del índice;
+    \item tamaño en disco;
+    \item memoria pico.
+\end{itemize}
+
+\chapter{Búsqueda bibliográfica}
 \label{anx:busqueda}
 
 Este anexo detalla la búsqueda que resume la Sección~\ref{sec:estado-arte-metodo}. Las cadenas de la Tabla~\ref{tab:anx-cadenas} se aplicaron sobre el título y el resumen, con el periodo 2019--2026. En Google Scholar, dos cadenas se acortaron antes de correr ninguna búsqueda para que cupieran en el límite de la base.
@@ -217,29 +233,13 @@ Los resultados se unieron por DOI, identificador de arXiv o título normalizado:
 \begin{itemize}
     \item \textbf{L1.} Recuperación o RAG en el empleo y el reclutamiento con consulta textual, con alguna evaluación.
     \item \textbf{L2.} Evaluación de RAG o de pipelines de recuperación por componentes, o de sus fallas por etapa, incluida la fidelidad.
-    \item \textbf{L3.} Evaluación offline: jueces LLM de relevancia, variación entre evaluadores, agrupamiento y juicios incompletos.
+    \item \textbf{L3.} Evaluación \textit{offline}: jueces LLM de relevancia, variación entre evaluadores, agrupamiento y juicios incompletos.
     \item \textbf{L4.} Componentes que el trabajo usa o discute: recuperación densa, búsqueda híbrida y fusión, reordenamiento, expansión de la consulta y representaciones del dominio laboral.
     \item \textbf{L5.} Latencia y comportamiento del usuario en la búsqueda.
 \end{itemize}
 Se excluyen además la eficiencia de sistemas o del servicio de modelos sin relación con esas líneas, el RAG multimodal o con agentes, la recuperación en dominios ajenos sin transferencia a ellas, y las variantes de un método cuando ya entra el original. Las revisiones y encuestas entran como contexto de su línea.
 
 \paragraph{Verificación del cribado.} Un asistente de inteligencia artificial cribó por título y por resumen, con el motivo de cada exclusión. El autor revisó a ciegas los 137 candidatos y 50 exclusiones elegidas al azar con semilla fija. El acuerdo fue de 0,743 ($\kappa = 0{,}29$): el autor excluyó 18 candidatos, sobre todo revisiones, e incluyó 30 de las 50 exclusiones, casi todas de recuperación o RAG en general. La causa fue una diferencia de criterio: el asistente cribó con uno más estrecho que el escrito, y la instrucción al autor resumió uno más amplio. Se redactó entonces el criterio operativo de las cinco líneas y se resolvieron con él los 48 desacuerdos: el autor aceptó 43 propuestas, y de las 5 discutidas entraron 2. En una segunda ronda a ciegas, con 50 exclusiones que el autor no había visto, confirmó 40 (0,80), frente a 20 de 50 (0,40) en la primera; como esa muestra solo contiene exclusiones, se reporta la proporción confirmada y no el kappa. De sus 10 desacuerdos entraron 7. La lista final tiene 149 candidatos: 119 del cribado del asistente sin desacuerdo, 21 propuestas aceptadas en la primera ronda, 2 de las discutidas y 7 de la segunda ronda. Por línea, 41 son de empleo (L1), tres de ellos revisiones. Los registros, los motivos de cada decisión y la extracción de los textos leídos están en el repositorio del trabajo.
-
-\section{Datos sintéticos y protocolo del benchmark}
-\label{anx:sinteticos}
-
-Cada vector sintético se obtiene interpolando dos vectores reales del corpus y agregando ruido gaussiano escalado por la desviación estándar de cada dimensión, para luego normalizarlo. La magnitud del ruido se calibra de modo que la distribución de similitudes al vecino más cercano se parezca a la del corpus real; la diferencia se cuantifica con el estadístico de Kolmogórov-Smirnov. Cada vector sintético hereda los atributos estructurados de la oferta de la que proviene. No se evaluó un conjunto de un millón de vectores porque el doble de la memoria pico que alcanzó PostgreSQL con 500.000 no cabe en el límite de memoria común a ambos motores sin alterar la configuración de uno de ellos.
-
-Se emplean unas 1.000 consultas: las del conjunto de prueba más títulos de ofertas del corpus. La verdad de referencia son los 100 vecinos más cercanos exactos, calculados por fuerza bruta, también bajo cada filtro. En pgvector se comparan los barridos iterativos del índice (\texttt{hnsw.\allowbreak iterative\_scan}), disponibles desde la versión 0.8, frente a su ausencia. Para cada configuración se registran siete medidas:
-\begin{itemize}
-    \item \textit{recall}@10;
-    \item latencia p50, p95 y p99;
-    \item consultas por segundo con 1 y con 8 clientes concurrentes;
-    \item completitud, es decir, si se devolvieron $k$ resultados;
-    \item tiempo de construcción del índice;
-    \item tamaño en disco;
-    \item memoria pico.
-\end{itemize}
 
 \chapter{Detalles de JobAI}
 \label{anx:artefacto}

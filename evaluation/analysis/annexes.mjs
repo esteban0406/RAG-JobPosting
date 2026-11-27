@@ -86,6 +86,7 @@ writeFileSync(join(out, 'anx-consultas-prueba.tex'),
     ...rows,
     '\\end{longtable}',
     '}',
+    '\\vspace{-1.2em}{\\centering\\fuente{elaboración propia}}',
     '',
   ].join('\n'));
 console.log(`${queries.length} queries; prompts written to ${out}`);

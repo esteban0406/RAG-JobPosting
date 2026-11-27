@@ -14,6 +14,8 @@ rm -f "$S"/main.{aux,bbl,blg,brf,fdb_latexmk,fls,lof,log,lot,out,toc,pdf}
 cp "$B/F04-Abstract-final.tex" "$S/FrontMatter/F04-Abstract.tex"
 # Lista de siglas (B4): la plantilla la trae comentada en main.tex.
 cp "$B/F05-Symbols-final.tex" "$S/FrontMatter/F05-Symbols.tex"
+cp "$B/F03-Acknowledgements-final.tex" "$S/FrontMatter/F03-Acknowledgements.tex"
+cp "$B/F06-Glossary-final.tex" "$S/FrontMatter/F06-Glossary.tex"
 sed -i 's#^\( *\)% *\\input{FrontMatter/F05-Symbols}#\1\\input{FrontMatter/F05-Symbols}#' "$S/main.tex"
 cp "$B/M01-Introduction-final.tex" "$S/MainMatter/Cap0/M01-Introduction.tex"
 cp "$B/M02-Chapter1-final.tex" "$S/MainMatter/Cap1/M02-Chapter1.tex"
