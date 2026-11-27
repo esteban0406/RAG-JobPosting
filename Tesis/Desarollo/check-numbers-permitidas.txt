@@ -278,3 +278,5 @@
 24 | M05 | archivos de prueba del servidor en a80e579
 43 | M05 | archivos de prueba del servidor en la versión evaluada (git ls-files 'backend/*.spec.ts')
 304 | M05 | pruebas que pasan con pnpm test (39 suites, 26-nov-2026)
+70 | B01 | peso mínimo de la oferta dominante en la interpolación sintética: lam ~ U(0,7; 1,0) en evaluation/bench/bench.py, synthesize()
+99 | B01 | atributo de filtro del benchmark uniforme en [0, 100): rng.integers(0, 100) en evaluation/bench/bench.py
