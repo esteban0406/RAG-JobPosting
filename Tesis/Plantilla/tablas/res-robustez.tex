@@ -1,0 +1,45 @@
+\begin{table}[htbp!]
+    \centering
+    \caption{Diferencia de nDCG@10 con cada juez y, entre paréntesis, $p_{Holm}$ dentro de la familia de pruebas de cada juez (60 necesidades)}
+    \label{tab:res-robustez}
+    \footnotesize
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{5.0cm}|c|c|c|}
+        \hline
+        \textbf{Comparación} & \textbf{GPT-6 Sol} & \textbf{Claude Sonnet 5.5} & \textbf{Significativa con} \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Frente a las líneas base}} \\
+        \hline
+        Completa frente a BM25 & $+0{,}258$ (0{,}001) & $+0{,}303$ (0{,}001) & Ambos \\
+        \hline
+        Denso frente a BM25 & $+0{,}120$ (0{,}001) & $+0{,}134$ (0{,}001) & Ambos \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Escalera}} \\
+        \hline
+        multilingual-e5-base frente a e5-base-v2 & $+0{,}002$ (1{,}000) & $-0{,}013$ (1{,}000) & Ninguno \\
+        \hline
+        pgvector HNSW frente a exacto & $+0{,}005$ (0{,}029) & $+0{,}007$ (0{,}148) & Uno \\
+        \hline
+        Qdrant frente a pgvector (HNSW) & $-0{,}001$ (1{,}000) & $-0{,}001$ (1{,}000) & Ninguno \\
+        \hline
+        + filtros & $+0{,}044$ (0{,}020) & $+0{,}050$ (0{,}006) & Ambos \\
+        \hline
+        + híbrida & $-0{,}004$ (1{,}000) & $+0{,}005$ (1{,}000) & Ninguno \\
+        \hline
+        + reordenamiento & $+0{,}097$ ($< 0{,}001$) & $+0{,}115$ ($< 0{,}001$) & Ambos \\
+        \hline
+        Completa frente a denso & $+0{,}138$ ($< 0{,}001$) & $+0{,}169$ ($< 0{,}001$) & Ambos \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Comparaciones complementarias}} \\
+        \hline
+        Completa frente a BM25 + filtros & $+0{,}221$ ($< 0{,}001$) & $+0{,}252$ ($< 0{,}001$) & Ambos \\
+        \hline
+        Completa frente a BM25 + filtros + reord. & $+0{,}121$ ($< 0{,}001$) & $+0{,}144$ ($< 0{,}001$) & Ambos \\
+        \hline
+        Denso + filtros frente a BM25 + filtros & $+0{,}127$ ($< 0{,}001$) & $+0{,}132$ ($< 0{,}001$) & Ambos \\
+        \hline
+        Completa frente a completa sin híbrida & $-0{,}008$ (0{,}279) & $+0{,}005$ (0{,}515) & Ninguno \\
+        \hline
+        Completa frente a completa sin filtros & $+0{,}024$ (0{,}109) & $+0{,}028$ (0{,}045) & Uno \\
+        \hline
+    \end{tabular}
+\end{table}

@@ -6,33 +6,33 @@
         \hline
         \textbf{Sistema} & \textbf{P@5} & \textbf{P@10} & \textbf{nDCG@10} & \textbf{MRR} & \textbf{R@10} \\
         \hline
-        ILIKE & 0{,}062 & 0{,}054 & 0{,}064 & 0{,}100 & 0{,}035 \\
+        ILIKE & 0{,}062 & 0{,}054 & 0{,}064 & 0{,}100 & 0{,}034 \\
         \hline
-        BM25 & 0{,}348 & 0{,}311 & 0{,}558 & 0{,}515 & 0{,}320 \\
+        BM25 & 0{,}348 & 0{,}311 & 0{,}557 & 0{,}515 & 0{,}315 \\
         \hline
-        Denso, e5-base-v2 (Iteración~1) & 0{,}473 & 0{,}421 & 0{,}676 & 0{,}632 & 0{,}420 \\
+        Denso, e5-base-v2 & 0{,}473 & 0{,}421 & 0{,}675 & 0{,}632 & 0{,}415 \\
         \hline
-        Denso, pgvector exacto & 0{,}482 & 0{,}408 & 0{,}674 & 0{,}632 & 0{,}405 \\
+        Denso, pgvector exacto & 0{,}482 & 0{,}408 & 0{,}673 & 0{,}632 & 0{,}401 \\
         \hline
-        Denso, pgvector HNSW & 0{,}483 & 0{,}413 & 0{,}679 & 0{,}634 & 0{,}409 \\
+        Denso, pgvector HNSW & 0{,}483 & 0{,}413 & 0{,}679 & 0{,}634 & 0{,}405 \\
         \hline
-        Denso, Qdrant HNSW & 0{,}483 & 0{,}411 & 0{,}678 & 0{,}640 & 0{,}408 \\
+        Denso, Qdrant HNSW & 0{,}483 & 0{,}411 & 0{,}677 & 0{,}640 & 0{,}404 \\
         \hline
-        + filtros & 0{,}567 & 0{,}465 & 0{,}723 & 0{,}738 & 0{,}482 \\
+        + filtros & 0{,}567 & 0{,}465 & 0{,}722 & 0{,}738 & 0{,}478 \\
         \hline
-        + híbrida & 0{,}543 & 0{,}478 & 0{,}719 & 0{,}717 & 0{,}492 \\
+        + híbrida & 0{,}543 & 0{,}478 & 0{,}718 & 0{,}717 & 0{,}486 \\
         \hline
-        + reordenamiento (completa) & 0{,}667 & 0{,}556 & 0{,}816 & 0{,}853 & 0{,}594 \\
+        + reordenamiento (completa) & 0{,}667 & 0{,}556 & 0{,}815 & 0{,}853 & 0{,}587 \\
         \hline
         \multicolumn{6}{|l|}{\textit{Sistemas complementarios}} \\
         \hline
-        BM25 + filtros & 0{,}402 & 0{,}350 & 0{,}595 & 0{,}597 & 0{,}375 \\
+        BM25 + filtros & 0{,}402 & 0{,}350 & 0{,}595 & 0{,}597 & 0{,}370 \\
         \hline
-        BM25 + filtros + reordenamiento & 0{,}540 & 0{,}433 & 0{,}695 & 0{,}729 & 0{,}441 \\
+        BM25 + filtros + reordenamiento & 0{,}540 & 0{,}433 & 0{,}694 & 0{,}729 & 0{,}436 \\
         \hline
-        Completa sin búsqueda híbrida & 0{,}685 & 0{,}562 & 0{,}824 & 0{,}841 & 0{,}594 \\
+        Completa sin búsqueda híbrida & 0{,}685 & 0{,}562 & 0{,}824 & 0{,}841 & 0{,}588 \\
         \hline
-        Completa sin filtros & 0{,}625 & 0{,}515 & 0{,}792 & 0{,}832 & 0{,}541 \\
+        Completa sin filtros & 0{,}625 & 0{,}515 & 0{,}791 & 0{,}832 & 0{,}535 \\
         \hline
     \end{tabular}
 \end{table}

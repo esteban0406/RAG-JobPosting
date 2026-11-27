@@ -322,7 +322,7 @@ FUNCTION {format.bvolume}
     { "vol." volume tie.or.space.connect
       series empty$
         'skip$
-        { " of " * series emphasize * }
+        { " de " * series emphasize * }
       if$
       "volume and number" number either.or.check
     }
@@ -472,7 +472,7 @@ FUNCTION {format.book.crossref}
       "En "
     }
     { "Vol." volume tie.or.space.connect
-      " of " *
+      " de " *
     }
   if$
   "\cite{" * crossref * "}" *                           % this is for apalike

@@ -1,0 +1,19 @@
+\begin{table}[htbp!]
+    \centering
+    \caption{Construcción del contexto bajo carga: 255 solicitudes por nivel con la configuración completa, Qdrant y la GPU del equipo de evaluación}
+    \label{tab:res-carga}
+    \small
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        \textbf{Trabajadores simultáneos} & \textbf{Consultas por segundo} & \textbf{p50 (ms)} & \textbf{p95 (ms)} \\
+        \hline
+        1 & 1{,}24 & 810 & 873 \\
+        \hline
+        2 & 1{,}29 & 1.551 & 1.674 \\
+        \hline
+        4 & 1{,}30 & 3.097 & 3.790 \\
+        \hline
+        8 & 1{,}29 & 6.195 & 6.932 \\
+        \hline
+    \end{tabular}
+\end{table}

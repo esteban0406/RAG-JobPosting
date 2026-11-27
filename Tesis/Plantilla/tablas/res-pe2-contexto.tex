@@ -1,0 +1,23 @@
+\begin{table}[htbp!]
+    \centering
+    \caption{Métricas de RAGAS (juez final) en las 80 consultas comunes a las dos iteraciones y en las 18 con una restricción esperada; C@5 de las fuentes, sin juez}
+    \label{tab:res-pe2-contexto}
+    \footnotesize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|l|c|c|c|c|c|c|c|}
+        \hline
+        \multirow{2}{*}{\textbf{Medida}} & \multicolumn{2}{c|}{\textbf{Todas}} & \multicolumn{2}{c|}{\textbf{Con restricción}} & \multicolumn{3}{c|}{\textbf{It.~1, con restricción, por C@5}} \\
+        \cline{2-8}
+         & \textbf{It.~1} & \textbf{It.~2} & \textbf{It.~1} & \textbf{It.~2} & \textbf{$<$ 0,5 (12)} & \textbf{$\geq$ 0,5 (6)} & \textbf{$r$} \\
+        \hline
+        C@5 de las fuentes & -- & -- & 0{,}356 & 0{,}956 & 0{,}167 & 0{,}733 & -- \\
+        \hline
+        Fidelidad & 0{,}909 & 0{,}901 & 0{,}924 & 0{,}886 & 0{,}902 & 0{,}968 & $0{,}40$ \\
+        \hline
+        Relevancia del contexto & 0{,}906 & 0{,}994 & 0{,}819 & 1{,}000 & 0{,}771 & 0{,}917 & $0{,}62$ \\
+        \hline
+        Precisión del contexto & 0{,}940 & 0{,}975 & 0{,}966 & 0{,}963 & 0{,}949 & 1{,}000 & $0{,}25$ \\
+        \hline
+        Relevancia de la respuesta & 0{,}871 & 0{,}884 & 0{,}892 & 0{,}913 & 0{,}901 & 0{,}874 & $-0{,}22$ \\
+        \hline
+    \end{tabular}
+\end{table}
