@@ -855,6 +855,39 @@ def rungs() -> str | None:
                  "|l|c|c|c|c|c|", rows, font="footnotesize\\setlength{\\tabcolsep}{3pt}")
 
 
+# A9: price of the generator model on Groq, USD per million tokens (input, output), from the "Preview Models"
+# table of https://console.groq.com/docs/models, consulted on 2026-11-26.
+GROQ_PRICE = (0.80, 4.00)
+LLM_TOKENS = GENERATE / "llm-tokens.csv"
+
+
+def llm_costs() -> pd.DataFrame:
+    """Tokens of each query's calls (llm_costs.py, validated against Groq's usage report) and their price."""
+    data = pd.read_csv(LLM_TOKENS)
+    for call in ("classifier", "generation"):
+        data[f"{call}_usd"] = (data[f"{call}_in"] * GROQ_PRICE[0] + data[f"{call}_out"] * GROQ_PRICE[1]) / 1e6
+    data["total_usd"] = data["classifier_usd"] + data["generation_usd"]
+    return data
+
+
+def cost() -> str:
+    data = llm_costs()
+    rows = [header("Llamada", "Consultas", "Entrada", "Salida", "USD por llamada")]
+    for call, name in [("classifier", "Clasificación"), ("generation", "Generación")]:
+        made = data[data[f"{call}_in"] > 0]
+        rows.append(cells(name, str(len(made)), thousands(round(made[f"{call}_in"].mean())),
+                          thousands(round(made[f"{call}_out"].mean())), num(made[f"{call}_usd"].mean(), 5)))
+    rows.append(cells("Por consulta (media de todas)", str(len(data)),
+                      thousands(round((data["classifier_in"] + data["generation_in"]).mean())),
+                      thousands(round((data["classifier_out"] + data["generation_out"]).mean())),
+                      num(data["total_usd"].mean(), 5)))
+    return table("tab:res-costo",
+                 "\\textit{Tokens} medios de entrada y de salida y costo del modelo de lenguaje por consulta en la "
+                 "Iteración~2 "
+                 f"(\\texttt{{qwen/qwen3.8-27b}} en Groq, {num(GROQ_PRICE[0], 2)} y {num(GROQ_PRICE[1], 2)} USD por "
+                 "millón de \\textit{tokens} de entrada y de salida)", "|l|c|c|c|c|", rows, small=True)
+
+
 # ---------------------------------------------------------------- key figures of the prose
 
 DATASET = Path("evaluation/datasets/queries.v2.draft.jsonl")
@@ -999,6 +1032,15 @@ def cifras() -> str:
     alt_ndcg = pd.Series([alt.at[("all", s), "nDCG@10"] for s in systems])
     plain("cSpearmanJueces", final_ndcg.rank().corr(alt_ndcg.rank()), 3,
           "correlación de Spearman entre el nDCG@10 de los sistemas de e2 con los dos jueces", None)
+    # A9: money per query and per thousand queries of the generator model.
+    costs = llm_costs()
+    defs.append(("cUsdMilConsultas", num(1000 * costs["total_usd"].mean(), 2),
+                 "USD por cada mil consultas (clasificación y generación, Iteración 2)"))
+    defs.append(("cPctCostoGeneracion", num(100 * costs["generation_usd"].sum() / costs["total_usd"].sum(), 0),
+                 "porcentaje del costo que corresponde a la generación"))
+    defs.append(("cPctCostoSalida", num(100 * (costs["classifier_out"] + costs["generation_out"]).sum() * GROQ_PRICE[1]
+                                        / (1e6 * costs["total_usd"].sum()), 0),
+                 "porcentaje del costo que corresponde a los tokens de salida"))
     # A5: judge-human disagreement on the labeled jobs the reranker moves up or down.
     moves = pd.read_csv(HUMAN_CHECK / "disagreement.csv")
     moves = moves[moves["sample"] == "validation"].set_index("move")
@@ -1089,6 +1131,7 @@ TABLES = {
     "res-carga": load_test,
     "res-pe2-contexto": context_metrics,
     "res-pe2-peldanos": rungs,
+    "res-costo": cost,
 }
 
 
