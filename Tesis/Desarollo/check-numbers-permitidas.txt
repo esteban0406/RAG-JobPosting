@@ -269,3 +269,5 @@
 247.480 | M03 | perfiles (Julianto2026; extraccion-L1.md, seleccion-propuesta.md)
 
 0,674 | M06 | recall de pgvector con orden estricto, 500.000 vectores, filtro del 1 %, ef_search = 64 (BENCH, results-scan-limit/strict.jsonl: 0,6736)
+12,73 | M06 | gasto de OpenAI del 26-nov-2026 (UTC), panel de facturación de la organización (captura del autor, 26-nov)
+6,62 | M06 | gasto de Anthropic del 26-nov-2026 (UTC) con la clave «Tesis», todo Claude Sonnet 5.5 (captura del autor del panel Cost, 26-nov)

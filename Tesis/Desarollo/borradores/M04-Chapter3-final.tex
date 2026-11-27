@@ -144,7 +144,7 @@ La Tabla~\ref{tab:met-metricas} resume las métricas de cada pregunta de evaluac
         \hline
         PE2 & Fidelidad y relevancia de la respuesta \citep{Es2024} & Implementación de referencia de RAGAS sobre las respuestas de la ruta real del pipeline (Anexo~\ref{anx:ragas}) \\
         \hline
-        PE3 & Latencia por etapa, mediana (p50) y percentil 95 (p95) & Etapas locales: 30 repeticiones por consulta y por motor, tras 5 de calentamiento. Generación: 3 repeticiones sobre 30 consultas \\
+        PE3 & Latencia por etapa, mediana (p50) y percentil 95 (p95) & Etapas locales: 30 repeticiones por consulta y por motor, tras 5 de calentamiento. Generación: 3 repeticiones sobre 30 consultas. Como complemento, la construcción del contexto con 1 a 8 consultas simultáneas y el costo de las llamadas al modelo de lenguaje, con sus \textit{tokens} contados con el tokenizador del modelo \\
         \hline
         PE4 & \textit{Recall}@10, latencia, consultas por segundo, completitud y recursos & Ver Sección~\ref{sec:met-benchmark} \\
         \hline

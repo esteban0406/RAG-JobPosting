@@ -233,6 +233,12 @@ Las cifras anteriores son de una consulta a la vez. Como análisis complementari
 % Generada por evaluation/analysis/tables.py; no editar a mano.
 \input{tablas/res-carga}
 
+El costo en dinero de cada consulta está en las dos llamadas al modelo de lenguaje, porque los modelos de \textit{embeddings} y de reordenamiento corren en el equipo propio. Ninguna caché registra los \textit{tokens}, de modo que se reconstruyeron los textos exactos de cada llamada de la Iteración~2 con el código de la plataforma y se contaron con el tokenizador y la plantilla de chat oficiales del modelo; en una llamada de verificación, el conteo coincidió exactamente con el que informa el proveedor. Con el precio de Groq, una consulta cuesta en promedio 0,00416~USD, unos \cUsdMilConsultas~USD por cada mil consultas (Tabla~\ref{tab:res-costo}). El \cPctCostoGeneracion\,\% corresponde a la generación, cuya entrada la ocupa sobre todo el contexto de cinco ofertas, y el resto a la clasificación, que llama al modelo en 84 de las 85 consultas. El reordenamiento, el componente que más pesa en la latencia, no tiene costo por consulta en el proveedor: su costo es el de la GPU que lo ejecuta. El precio corresponde a un modelo en vista previa, consultado el 26 de noviembre de 2026, y puede cambiar. La evaluación tiene también su costo: según los paneles de facturación de los proveedores, el 26 de noviembre de 2026, día de la ronda final de análisis, las llamadas del juez final y de RAGAS costaron 12,73~USD en OpenAI, y las del juez alternativo sobre todo el agrupamiento, 6,62~USD en Anthropic; estas cifras no incluyen las corridas anteriores.
+
+% Generada por evaluation/analysis/tables.py; no editar a mano.
+\input{tablas/res-costo}
+
+\FloatBarrier
 \section{Almacenamiento vectorial (PE4)}
 \label{sec:res-pe4}
 
