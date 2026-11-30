@@ -9,7 +9,14 @@
 - **Almacenamiento vectorial:** la plataforma funciona con pgvector o Qdrant detrás de una interfaz común (hecho). La migración **no es un objetivo**: se evalúa con PE4 (desde el 19-oct ya no hay hipótesis; antes era H3).
 - **Pedido del director:** problemática fundamentada en literatura + objetivo general y 4 objetivos específicos. Primera entrega enviada el 15-oct; **respuesta recibida el 19-oct** (ver "▶ Estado al 19-oct").
 
-## ▶ Estado al 26-nov-2026 (noche): plan de corrección final — LEER PRIMERO
+## ▶ Estado al 30-nov-2026: revisión narrativa y presentación de la sustentación — LEER PRIMERO
+
+- **Revisión «como jurado», solo sobre el PDF (30-nov):** se entiende como historia. Inicio sólido y final que responde la pregunta en sus tres partes. El nudo es lo que más cuesta seguir: el cap. 4 va antes del pipeline, el cap. 6 es muy denso y la trama de fallas silenciosas no está anclada a un objetivo (es un hallazgo emergente del Objetivo 3). El plan completo quedó en `~/.claude/plans/quiero-que-revises-la-mossy-squid-*.md`.
+- **Cambio en la tesis (sin commit):** la Introducción (M01, en Plantilla y en `borradores/*-final.tex`) agrega los «dos errores» de la Sec. 3.2 como gancho: ofertas relevantes que no aparecen y ofertas que aparecen sin cumplir lo pedido. El PDF recompila sin errores.
+- **Agradecimientos retirados (30-nov, a pedido del autor):** `\input{FrontMatter/F03-Acknowledgements}` quedó comentado en `Plantilla/main.tex`, como la Dedicatoria. Los archivos F03 se conservan porque `build-preview-final.sh` los copia. El PDF queda en 132 páginas.
+- **Presentación:** deck en claude.ai, https://claude.ai/artifact/AQ9fritFiQaH5eXaoMCCKr, privado (se comparte desde Share). Tiene 23 diapositivas (~20 min) más 7 de respaldo, con notas del orador, y sigue el orden del documento. Las fallas B1, A3 y A4 se adelantan en la diapositiva «Iteración 1» y se cierran en «La fidelidad no vio la falla». Las cifras se cotejaron con `pdftotext main.pdf`.
+
+## ▶ Estado al 26-nov-2026 (noche): plan de corrección final
 
 **Situación.** El 26-nov el autor pidió una lectura «como jurado», lo más exigente posible. La revisión completa (20 observaciones de fondo, estructura, estado del arte, forma y 10 preguntas probables de la sustentación) está en **`Tesis/Desarollo/revision-jurado-26nov.md`**. Los puntos se citan abajo como I.1-I.20. Con eso se aprobó este plan. **Entrega: domingo 29-nov.** El autor dedica casi todo el tiempo de estos días a la tesis. Hoy (26-nov, noche) solo se documentó en el portátil; **la ejecución empieza en el PC con GPU** (RTX 3060), que sí corre `embedding-server` y el reordenador.
 
