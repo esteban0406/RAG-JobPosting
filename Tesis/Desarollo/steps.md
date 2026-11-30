@@ -67,6 +67,11 @@
 - **Repeticiones eliminadas (pedido del autor):** cada concepto se explica una vez y los demás lugares remiten a él. BM25 y *cross-encoder* en §2.6.1 (fuera de §3.2 y §3.4.4); Cranfield y agrupamiento en §2.6.4 (§3.7 y §4.5 remiten; los pares nuevos solo en §4.5); Thakur en §3.2 (§2.1 y §4.4 remiten; los reordenadores de BEIR solo en §3.4.4); Barnett en §3.8 (§2.1 resumido); UMBRELA en §3.7; RRF y su fórmula en §3.4.2 (nueva etiqueta `sec:estado-arte-rrf`; §5.2 y §5.4 remiten); umbrales de latencia en §3.9/§4.6 (§6.5 y §6.8.3 sin repetir la advertencia); techo de la respuesta solo en la Introducción; fragmentación fuera de alcance en §2.5 y §7.2; diagnóstico de pgvector en §5.3; composición de las consultas en §4.3 (no en §6.1); resultado de la regla del juez en §6.2 (A.5 remite); una sola persona y Voorhees fuera de §4.5; Fröbe fuera de §7.2. También «compuerta de \emph{sin resultados}» → «ausencia de resultados» en §5.2 (el grep anterior no la vio por el \emph).
 - Vista previa y `Plantilla/` 136 págs., «ninguno», diff 0 líneas; `check-numbers.py` 0 sin fuente. Pendiente del autor: agradecimientos.
 
+### Siglas y glosario eliminados (30-nov, decisión del autor)
+- Fuera de `Plantilla/main.tex` las dos `\input` (F05 y F06) y de `build-preview-final.sh` la copia y el `sed` que activaba F05; borrados `borradores/F05-Symbols-final.tex` y `F06-Glossary-final.tex` (los de `Plantilla/FrontMatter/` son de la plantilla original y quedan sin usar).
+- Siglas que solo se explicaban en la lista, ahora expandidas en su primer uso: RAGAS (Introducción), IDF y HNSW (§2.6), métricas de la Tabla 3.1 (P@k, nDCG@k, MRR, MAP, Hit@10), BEIR, MS MARCO, GPU y TREC (Cap. 3), IC y MRR (Cap. 4), REST/NDJSON, IVFFlat y RF/RNF (Cap. 5), JWT y UUID (Anexo C).
+- Vista previa y `Plantilla/` 133 págs., «ninguno», diff 0 líneas; `check-numbers.py` 0 sin fuente.
+
 ### ▶ Para seguir (27-nov)
 1. `git pull`. No hace falta la base de datos ni modelos locales: corridas, cachés de jueces (`evaluation/judgments/`), de RAGAS (`evaluation/ragas-cache/`) y de generación (`evaluation/generations/`) están en git.
 2. En `.claude/settings.local.json` del portátil, agregar a `allow`: `"Bash(bash evaluation/scripts/with-key.sh *)"` y `"Bash(bash ../evaluation/scripts/with-key.sh *)"` (o trabajar con aprobación manual). `Tesis/.env` del portátil debe tener `OpenAI_API_KEY`.
