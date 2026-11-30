@@ -5,8 +5,6 @@ Este capítulo describe JobAI: su arquitectura, el recorrido de una consulta en 
 
 JobAI es una plataforma de agregación de ofertas de empleo remoto cuyo componente central es un copiloto conversacional basado en RAG. Se organiza en tres capas (Figura~\ref{fig:art-arquitectura}): un cliente web en Next.js, que atiende la autenticación, la navegación del catálogo y el panel conversacional y se comunica con el servidor por una interfaz REST que transmite las respuestas como objetos JSON delimitados por saltos de línea (NDJSON); un servidor en NestJS, que orquesta la ingesta, la recuperación y la generación, y una capa de datos con PostgreSQL como almacén relacional y un almacén vectorial que, desde la Iteración~1, puede ser pgvector o Qdrant. Un servidor propio, ejecutado localmente sobre una GPU, sirve el modelo de \textit{embeddings} y el de reordenamiento; los modelos de lenguaje se consumen a través de un proveedor externo, Groq. Los módulos del servidor se describen en el Anexo~\ref{anx:artefacto}.
 
-El capítulo describe la \emph{configuración de referencia} de JobAI, definida en el repositorio junto con el código. La Tabla~\ref{tab:art-config} la compara con las otras dos que distingue la Sección~\ref{sec:met-sistema}: la \emph{desplegada} en el servidor público, que usa el mismo código con otro modelo de \textit{embeddings} y sin reordenamiento, y la \emph{evaluada}, que coincide con la de referencia salvo en el modelo con que se analizó el corpus congelado y en el almacén vectorial que sirve las corridas (Qdrant, con pgvector para comparar), y registra los modelos y las fechas de cada corrida. Las tres comparten la primera etapa híbrida y los filtros de la Iteración~2.
-
 \begin{figure}[htbp!]
     \centering
     \caption{Arquitectura de JobAI}
@@ -32,6 +30,10 @@ El capítulo describe la \emph{configuración de referencia} de JobAI, definida 
     \end{tikzpicture}
 \end{figure}
 
+El capítulo describe la \emph{configuración de referencia} de JobAI, definida en el repositorio junto con el código. La Tabla~\ref{tab:art-config} la compara con las otras dos que distingue la Sección~\ref{sec:met-sistema}: la \emph{desplegada} en el servidor público, que usa el mismo código con otro modelo de \textit{embeddings} y sin reordenamiento, y la \emph{evaluada}, que coincide con la de referencia salvo en el modelo con que se analizó el corpus congelado y en el almacén vectorial que sirve las corridas (Qdrant, con pgvector para comparar), y registra los modelos y las fechas de cada corrida. Las tres comparten la primera etapa híbrida y los filtros de la Iteración~2.
+
+
+\FloatBarrier
 \section{Pipeline de consulta}
 \label{sec:art-consulta}
 
@@ -154,6 +156,7 @@ Solo tres decisiones de la configuración de referencia se tomaron con datos: el
 
 Para generar la respuesta, por cada una de las cinco ofertas se arma un bloque de contexto con su encabezado y el texto de sus fragmentos. Si la consulta pregunta por un campo, como el salario o los requisitos, que no aparece en los fragmentos recuperados, se añade desde los datos estructurados de la oferta, para que el modelo no lo complete con información plausible pero inexistente. El prompt instruye al modelo a responder \emph{únicamente} a partir de las ofertas, a indicar cuándo no contienen la información solicitada, a no inventar detalles y a responder en el idioma de la pregunta. El historial reciente de la conversación, hasta 12 mensajes, se incluye solo en la generación; la recuperación usa la consulta actual. En la ruta híbrida, la recuperación y la agregación se ejecutan en paralelo y se combinan en un único prompt.
 
+\FloatBarrier
 \section{Iteración 1: corrección}
 \label{sec:art-vectorial}
 
