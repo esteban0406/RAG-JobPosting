@@ -17,6 +17,7 @@
 # ---------------------------------------------------------------- constantes del diseño
 50 | * | 50 fragmentos de la primera etapa y BM25 de 50 ofertas; filtros del 50 % del benchmark (diseño)
 128 | * | ef_construction = 128 (HNSW_EF_CONSTRUCTION) y valor de la rejilla de ef_search
+0.4.3 | M06,B01 | versión de la biblioteca ragas (evaluation/ragas/requirements.txt, ragas==0.4.3); no es un dato
 32 | M04,M06 | valor de la rejilla de ef_search {16, 32, 64, 128, 256, 512}
 512 | * | valor máximo de la rejilla de ef_search
 40 | M05,M03 | ef_search = 40 (config.json de E1, efSearch); 40 de 50 exclusiones confirmadas en la segunda ronda del cribado (busqueda/revision-autor-2.csv)

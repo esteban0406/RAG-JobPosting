@@ -1,4 +1,4 @@
-Este capítulo describe JobAI: su arquitectura, el recorrido de una consulta en la configuración de referencia, que es la que se evalúa, y las dos iteraciones de diseño de este trabajo. Los detalles de implementación están en el Anexo~\ref{anx:artefacto}, y las fallas que orientaron las iteraciones, en la Sección~\ref{sec:res-fallas}.
+Este capítulo describe JobAI: su arquitectura, el recorrido de una consulta en la configuración de referencia, que es la que se evalúa, y las dos iteraciones de diseño de este trabajo, y cierra con lo que el trabajo aportó frente a la versión inicial de la plataforma (Sección~\ref{sec:art-contribucion}). Los detalles de implementación están en el Anexo~\ref{anx:artefacto}, y las fallas que orientaron las iteraciones, en la Sección~\ref{sec:res-fallas}.
 
 \section{Arquitectura}
 \label{sec:art-arquitectura}
@@ -117,7 +117,7 @@ La Figura~\ref{fig:art-pipeline} resume el recorrido de una consulta y la Tabla~
     \end{tabular}
 \end{table}
 
-Solo tres decisiones de la configuración de referencia se tomaron con datos: el modelo de reordenamiento, el número de candidatas que recibe y el umbral de la compuerta, elegidos con el conjunto de desarrollo y una regla fijada antes de medir (Sección~\ref{sec:art-rerank}). Los demás parámetros no se ajustaron y su valor tiene otro origen: los 50 fragmentos de la búsqueda densa y las 50 ofertas de BM25 se fijaron al diseñar la Iteración~2; $k = 60$ es el valor habitual de RRF \citep{Cormack2009}; las cinco ofertas del contexto vienen del diseño anterior a este trabajo; $ef_{search} = 40$ es el valor por defecto de pgvector, que se usa también en Qdrant, y cada oferta se recorta a 2.000 caracteres antes del reordenamiento para no exceder el límite de 512 \textit{tokens} que fija el servidor de reordenamiento. Ninguno de ellos se evaluó, y otros valores podrían dar resultados distintos.
+Solo tres decisiones de la configuración de referencia se tomaron con datos: el modelo de reordenamiento, el número de candidatas que recibe y el umbral de la compuerta, elegidos con el conjunto de desarrollo y una regla fijada antes de medir (Sección~\ref{sec:art-rerank}). Los demás parámetros no se ajustaron y su valor tiene otro origen: los de la búsqueda híbrida se justifican en la Tabla~\ref{tab:art-hibrida} (Sección~\ref{sec:art-iter-recuperacion}); las cinco ofertas del contexto vienen del diseño anterior a este trabajo; $ef_{search} = 40$ es el valor por defecto de pgvector, que se usa también en Qdrant, y cada oferta se recorta a 2.000 caracteres antes del reordenamiento para no exceder el límite de 512 \textit{tokens} que fija el servidor de reordenamiento. Ninguno de ellos se evaluó, y otros valores podrían dar resultados distintos.
 
 \label{sec:art-ingesta}La ingesta es un proceso programado que consulta las tres fuentes públicas cada seis horas y puede desactivarse, como se hizo para congelar el corpus de evaluación. Esa copia congelada, con las 1.068 ofertas, sus fragmentos y sus vectores, está publicada junto con su manifiesto en \url{https://github.com/esteban0406/RAG-JobPosting/releases/tag/corpus-2026-10-14}. La ingesta deduplica las ofertas, extrae de cada una con un modelo de lenguaje sus campos estructurados (resumen, salario, responsabilidades, requisitos, beneficios, habilidades, tipo de contrato y modalidad), normaliza los salarios a dólares anuales y la divide en fragmentos \emph{tipados}: identidad, requisitos, responsabilidades y habilidades, y beneficios y salario (Figura~\ref{fig:art-ingesta}). La fragmentación tipada es anterior a este trabajo y queda fuera de su alcance (Sección~\ref{sec:alcance}). La configuración de referencia usa \texttt{gpt-oss-120b} para el análisis estructurado, pero el corpus de evaluación se procesó con Llama 3.1 8B ejecutado localmente (Anexo~\ref{anx:corpus}).
 
@@ -227,7 +227,35 @@ La migración hizo que los módulos de ingesta, RAG y gestión de ofertas pasara
 
 Una primera corrida completa de la evaluación, con la configuración de la Iteración~1, y una revisión del pipeline frente a la literatura mostraron cuatro brechas. La primera era que las restricciones de la consulta no llegaban a la búsqueda vectorial (falla A4): cuando el clasificador sí las extraía, la plataforma las resolvía con un filtro SQL por subcadena del título, la misma búsqueda léxica que el trabajo pretende superar, y el \textit{benchmark} de búsqueda filtrada (PE4) medía una capacidad que la aplicación no usaba. La segunda, que el pipeline era un RAG \emph{ingenuo} en la clasificación de \citet{Gao2023}, con una única búsqueda densa y sin reordenamiento ni recuperación híbrida. Las otras dos tenían que ver con el idioma: las consultas en español recibían respuestas en inglés (falla A6), y el modelo de \textit{embeddings}, e5-base-v2 \citep{Wang2022E5}, estaba entrenado solo en inglés, de modo que nada garantizaba que acercara una consulta en español a la oferta equivalente en inglés.
 
-La Figura~\ref{fig:art-iter2} compara el pipeline antes y después de la iteración, y la Tabla~\ref{tab:art-cambios} resume sus cambios. Los filtros se aplican durante la búsqueda y no sobre los $k$ vecinos ya recuperados, lo que evita listas incompletas con filtros selectivos \citep{Gollapudi2023, Patel2024}. La búsqueda híbrida aporta la coincidencia exacta de términos poco frecuentes, como nombres de tecnologías; se eligió RRF porque no requiere calibrar puntajes ni datos de entrenamiento, con el valor habitual $k = 60$ sin ajustar, pese a su sensibilidad a ese parámetro (Sección~\ref{sec:estado-arte-rrf}). El reordenamiento se limita a 20 candidatas porque su costo crece con su número. multilingual-e5-base conserva la dimensión de e5-base-v2, de modo que el corpus se volvió a codificar en el lugar, y los vectores anteriores se conservaron para medir el efecto del cambio.
+La Figura~\ref{fig:art-iter2} compara el pipeline antes y después de la iteración, y la Tabla~\ref{tab:art-cambios} resume sus cambios. Los filtros se aplican durante la búsqueda y no sobre los $k$ vecinos ya recuperados, lo que evita listas incompletas con filtros selectivos \citep{Gollapudi2023, Patel2024}. La búsqueda híbrida se agregó para aportar la coincidencia exacta de términos poco frecuentes, como nombres de tecnologías, y la Tabla~\ref{tab:art-hibrida} justifica cada uno de sus parámetros. El reordenamiento se limita a 20 candidatas porque su costo crece con su número. multilingual-e5-base conserva la dimensión de e5-base-v2, de modo que el corpus se volvió a codificar en el lugar, y los vectores anteriores se conservaron para medir el efecto del cambio.
+
+\begin{table}[htbp!]
+    \centering
+    \caption{Parámetros de la búsqueda híbrida: valor, justificación y si se ajustaron con datos}
+    \label{tab:art-hibrida}
+    \footnotesize
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{6.3cm}|>{\raggedright\arraybackslash}p{2.4cm}|}
+        \hline
+        \textbf{Parámetro} & \textbf{Valor} & \textbf{Justificación} & \textbf{¿Ajustado?} \\
+        \hline
+        Método de fusión & RRF & Combina posiciones y no puntajes, de modo que no exige normalizar los puntajes de BM25 y del coseno, que tienen escalas distintas, ni datos de entrenamiento, que JobAI no tiene \citep{Cormack2009} & No; la combinación convexa necesita calibrar un peso \citep{Bruch2023} \\
+        \hline
+        Constante $k$ de RRF & 60 & Valor propuesto por \citet{Cormack2009} y el habitual; un $k$ alto reduce la ventaja de las primeras posiciones de cada lista sobre las siguientes & No; RRF es sensible a $k$ \citep{Bruch2023} \\
+        \hline
+        Peso de cada lista & Igual & RRF no pondera las listas, y sin datos de entrenamiento no había un criterio para fijar otro peso & No \\
+        \hline
+        Profundidad de cada lista & 50 fragmentos densos, agrupados por oferta, y 50 ofertas de BM25 & Fijada al diseñar la Iteración~2: la misma en las dos listas y mayor que las 20 candidatas que pasan al reordenamiento & No \\
+        \hline
+        Candidatas al reordenamiento & 20 & Regla del conjunto de desarrollo: frente a 30, el nDCG@10 cambia de 0,832 a 0,830 y la mediana de la latencia de recuperación baja de 1.184 a 788~ms (Sección~\ref{sec:art-rerank}) & Sí, con el conjunto de desarrollo \\
+        \hline
+        $k_1$ y $b$ de BM25 & 1,2 y 0,75 & Valores habituales \citep{Robertson2009}; una rejilla posterior muestra que BM25 casi no depende de ellos (Tabla~\ref{tab:res-bm25-rejilla}) & No; la rejilla es solo un análisis de sensibilidad \\
+        \hline
+        Texto indexado por BM25 & Un solo campo (título, habilidades y descripción), sin traducir la consulta & Las ofertas están en inglés, y es la misma implementación que la línea base BM25 (Anexo~\ref{anx:bm25}) & No \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Solo el número de candidatas se ajustó con datos. Los demás valores se fijaron antes de medir y no se ajustaron después: hacerlo con las consultas de prueba, una vez visto el resultado, habría adaptado el sistema a ellas. Por eso, lo que el Capítulo~\ref{cap:resultados} mide de la búsqueda híbrida corresponde a esta configuración, y su ajuste con el conjunto de desarrollo queda como trabajo futuro (Capítulo~\ref{cap:conclusiones}).
 
 \begin{figure}[htbp!]
     \centering
@@ -322,10 +350,106 @@ Todas las variantes mejoraron entre 0,06 y 0,10 el nDCG@10 de la recuperación s
 
 Los juicios de relevancia de esta selección los dio el juez local (Llama 3.1 8B), el único disponible entonces, cuyo acuerdo con las etiquetas humanas resultó después moderado ($\kappa$ binario de \cKappaLocal, Sección~\ref{sec:res-juez}). La regla se aplicó, por tanto, con el juez de desarrollo. El aporte del reordenamiento se confirmó después en el conjunto de prueba con el juez final (\cDifReord{} de nDCG@10, Sección~\ref{sec:res-pe1}).
 
-\section{Lo que se construyó en este trabajo}
+\section{Aporte del trabajo frente a la versión inicial de JobAI}
 \label{sec:art-contribucion}
 
-JobAI existía antes de esta tesis. Entre marzo y septiembre de 2026, el autor construyó la plataforma: la ingesta programada de las tres fuentes con su análisis estructurado y su fragmentación tipada, el almacenamiento en pgvector, el clasificador con sus plantillas SQL, un pipeline RAG con una sola búsqueda densa y la aplicación web con autenticación, ofertas guardadas y análisis del currículo. Lo que se construyó durante la tesis, en octubre y noviembre de 2026, se divide en tres partes. La primera son los cambios del sistema de las dos iteraciones: la interfaz de almacén vectorial con sus implementaciones para pgvector y Qdrant, la consulta y el índice corregidos, las correcciones de las fallas de la Sección~\ref{sec:res-fallas}, los filtros aplicados dentro de cada motor, el índice BM25 con la fusión RRF, el servidor de \textit{embeddings} y reordenamiento en la GPU con la compuerta de ausencia de resultados, el modelo multilingüe y la regla de idioma; fuera del arnés de evaluación y de las pruebas, suman unas 2.100 líneas nuevas en 39 archivos del servidor. La segunda es el arnés de evaluación: ocho comandos de la interfaz de línea de comandos (\texttt{eval:retrieve}, \texttt{eval:pool}, \texttt{eval:judge}, \texttt{eval:kappa-export}, \texttt{eval:generate}, \texttt{eval:aggregation}, \texttt{eval:latency} y \texttt{eval:load}) que ejecutan cada corrida con el código del propio sistema y la registran, el juez extendido a varios proveedores, el entorno de RAGAS y los \textit{scripts} de análisis que producen las tablas y figuras de este documento. La tercera es el \textit{benchmark} de almacenes vectoriales con datos sintéticos.
+JobAI existía antes de esta tesis: el autor construyó la plataforma entre marzo y septiembre de 2026, y el trabajo de la tesis, en octubre y noviembre de 2026, partió de esa versión. La Tabla~\ref{tab:art-antes-despues} compara, componente por componente, la versión inicial con la que resultó del trabajo, y distingue lo que se conservó sin cambios, lo que se modificó y lo que se desarrolló durante la tesis.
+
+\begin{table}[htbp!]
+    \centering
+    \caption{JobAI antes y después de este trabajo: componentes preexistentes, modificados y nuevos}
+    \label{tab:art-antes-despues}
+    \footnotesize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{4.3cm}|>{\raggedright\arraybackslash}p{5.3cm}|>{\raggedright\arraybackslash}p{2.0cm}|}
+        \hline
+        \textbf{Componente} & \textbf{Versión inicial (marzo a septiembre de 2026)} & \textbf{Versión resultante (octubre y noviembre de 2026)} & \textbf{Tipo} \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Plataforma}} \\
+        \hline
+        Aplicación web & Autenticación, catálogo, ofertas guardadas y currículo & Sin cambios & Preexistente \\
+        \hline
+        Ingesta & Tres fuentes cada seis horas, deduplicación y análisis con un LLM & Salarios fuera de rango como no informados; fallas del corpus corregidas (Sección~\ref{sec:res-fallas}) & Modificado \\
+        \hline
+        Fragmentación & Tipada, con ventana deslizante si el análisis falla & Sin cambios; fuera del alcance (Sección~\ref{sec:alcance}) & Preexistente \\
+        \hline
+        Clasificación y agregación & Patrones \textit{regex} y LLM; plantillas SQL & Extrae restricciones para la recuperación, en inglés y en español; fallas de agregación corregidas, salvo A8 y C2 & Modificado \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Recuperación}} \\
+        \hline
+        Modelo de \textit{embeddings} & e5-base-v2 (Gemini en el servidor público) & multilingual-e5-base (el servidor público conserva Gemini) & Modificado \\
+        \hline
+        Servidor de modelos & \textit{Embeddings} en CPU & \textit{Embeddings} y reordenamiento en GPU & Modificado \\
+        \hline
+        Almacén vectorial & pgvector con IVFFlat y una consulta que no usaba el índice & Interfaz común: pgvector con HNSW y la consulta corregida (modificado) y Qdrant (nuevo) & Modificado y nuevo \\
+        \hline
+        Primera etapa & Densa, 15 fragmentos con similitud de al menos 0,5 & Densa de 50 fragmentos (modificada) y BM25 de 50 ofertas con RRF (nuevos) & Modificado y nuevo \\
+        \hline
+        Filtros estructurados & Ignorados, o filtro SQL por subcadena del título & Dentro de la búsqueda, en los dos motores y en BM25 & Nuevo \\
+        \hline
+        Reordenamiento & No existía & Qwen3-Reranker-0.6B sobre 20 candidatas & Nuevo \\
+        \hline
+        Ausencia de resultados & Siempre cinco ofertas & Compuerta sobre el mejor puntaje del reordenamiento & Nuevo \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Generación}} \\
+        \hline
+        Contexto y respuesta & Cinco ofertas, campo pedido, personalización por currículo; generador en Groq & Respuesta en el idioma de la pregunta; personalización corregida (A1); \texttt{qwen3.8-27b} (Groq retiró el anterior) & Modificado \\
+        \hline
+        \multicolumn{4}{|l|}{\textit{Evaluación y verificación}} \\
+        \hline
+        Evaluación & 15 consultas y un juez LLM sin validar, sobre otro corpus (Tabla~\ref{tab:met-iteraciones}) & Protocolo (Capítulo~\ref{cap:metodologia}) y arnés de ocho comandos; juez extendido a varios proveedores y validado & Nuevo (juez modificado) \\
+        \hline
+        Corpus de evaluación & El de la plataforma, que cambia con cada ingesta & Copia congelada de 1.068 ofertas, publicada & Nuevo \\
+        \hline
+        \textit{Benchmark} de almacenes & No existía & Datos sintéticos calibrados, con y sin filtros & Nuevo \\
+        \hline
+        Pruebas unitarias & 24 archivos de prueba & 43 archivos y 304 pruebas & Modificado \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Los cambios del sistema, fuera del arnés de evaluación y de las pruebas, suman unas 2.100 líneas nuevas en 39 archivos del servidor. El arnés de evaluación consta de ocho comandos de la interfaz de línea de comandos (\texttt{eval:retrieve}, \texttt{eval:pool}, \texttt{eval:judge}, \texttt{eval:kappa-export}, \texttt{eval:generate}, \texttt{eval:aggregation}, \texttt{eval:latency} y \texttt{eval:load}) que ejecutan cada corrida con el código del propio sistema y la registran, el juez extendido a varios proveedores, el entorno de RAGAS y los \textit{scripts} de análisis que producen las tablas y figuras de este documento.
+
+Además del software, el trabajo hace aportes metodológicos y científicos, que la Tabla~\ref{tab:art-aportes} resume junto con la sección donde se presenta cada uno. Los metodológicos son las herramientas para evaluar el pipeline, que pueden aplicarse a otro sistema; los científicos son resultados de este caso y valen en las condiciones evaluadas, con los límites de la Sección~\ref{sec:res-limitaciones}.
+
+\begin{table}[htbp!]
+    \centering
+    \caption{Aportes metodológicos y científicos del trabajo}
+    \label{tab:art-aportes}
+    \footnotesize
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{8.4cm}|>{\raggedright\arraybackslash}p{2.0cm}|}
+        \hline
+        \textbf{Aporte} & \textbf{En qué consiste} & \textbf{Dónde} \\
+        \hline
+        \multicolumn{3}{|l|}{\textit{Metodológicos}} \\
+        \hline
+        Evaluación por componentes & Escalera de nueve sistemas fijados antes de medir, ablaciones de un componente y diseño factorial, con BM25 con y sin los mismos filtros como línea base & Sección~\ref{sec:met-sistemas} \\
+        \hline
+        Material de prueba & Consultas en inglés y en español en cinco categorías, agrupadas por necesidad de información, y un conjunto de desarrollo separado para las decisiones de configuración & Sección~\ref{sec:met-consultas} \\
+        \hline
+        Juez de relevancia validado & Juez elegido con una regla previa, contrastado con etiquetas humanas y repetido con un juez de otra familia & Secciones~\ref{sec:met-juicios} y~\ref{sec:res-juez} \\
+        \hline
+        Medidas deterministas de etapas intermedias & Cumplimiento de restricciones e idioma de la respuesta, calculados sin juez & Secciones~\ref{sec:met-metricas} y~\ref{sec:res-contrafactual} \\
+        \hline
+        \textit{Benchmark} de almacenes vectoriales & Datos sintéticos calibrados con el corpus real para comparar motores con filtros selectivos a mayor escala & Sección~\ref{sec:met-benchmark} \\
+        \hline
+        Repetibilidad & Corpus, consultas, juicios, respuestas, corridas y código publicados & Anexo~\ref{anx:repositorio} \\
+        \hline
+        \multicolumn{3}{|l|}{\textit{Científicos (en las condiciones evaluadas)}} \\
+        \hline
+        Mejora frente a la búsqueda léxica & Cuánto mejora un pipeline RAG la recuperación de ofertas frente a BM25, también cuando BM25 usa los mismos filtros, en la búsqueda desde quien busca empleo & Sección~\ref{sec:res-pe1} \\
+        \hline
+        Aporte y costo de cada componente & El reordenamiento aporta más que cualquier otro componente sobre la recuperación densa y concentra la latencia; los filtros hacen cumplir las restricciones; la búsqueda híbrida no aportó con la fusión evaluada & Secciones~\ref{sec:res-pe1} y~\ref{sec:res-pe3} \\
+        \hline
+        Consultas en otro idioma & Con consultas en español sobre ofertas en inglés, la recuperación densa multilingüe casi elimina la brecha que sufre BM25 & Sección~\ref{sec:res-pe1} \\
+        \hline
+        Límite de cuatro métricas de RAGAS & En las dos fallas que pudieron probarse, las métricas sobre la respuesta final no las señalaron, y sí las medidas deterministas & Sección~\ref{sec:res-contrafactual} \\
+        \hline
+        Registro de fallas & Fallas del sistema y del arnés encontradas al evaluar, con el origen de cada detección; muchas eran silenciosas & Sección~\ref{sec:res-fallas} \\
+        \hline
+        Motor vectorial & pgvector y Qdrant dan la misma calidad a la escala real, y difieren con filtros selectivos a gran escala & Sección~\ref{sec:res-pe4} \\
+        \hline
+    \end{tabular}
+\end{table}
 
 La Tabla~\ref{tab:art-requisitos} reconstruye, a partir de las brechas que motivaron cada iteración, los requisitos que guiaron esos cambios y cómo se verificó cada uno. Además de la evaluación, cada cambio quedó cubierto por pruebas unitarias: los archivos de prueba del servidor pasaron de 24 a 43, y las 304 pruebas pasan en la versión evaluada, incluidas las de la compuerta, la relajación del filtro y la respuesta cuando el reordenador no está disponible.
 

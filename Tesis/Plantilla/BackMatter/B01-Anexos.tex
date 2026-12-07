@@ -94,7 +94,7 @@ Las consultas de agregación no producen una lista de ofertas. Se miden la exact
 \section{Métricas de RAGAS}
 \label{anx:ragas}
 
-Para las consultas de recuperación se generan respuestas mediante la ruta real del pipeline y se calculan dos métricas de RAGAS \citep{Es2024} sobre la respuesta y, en la ronda final de análisis, dos sobre el contexto, con la implementación de referencia de sus autores:
+Para las consultas de recuperación se generan respuestas mediante la ruta real del pipeline y se calculan dos métricas de RAGAS \citep{Es2024} sobre la respuesta y, en la ronda final de análisis, dos sobre el contexto, con la implementación de referencia de sus autores, la biblioteca \texttt{ragas} 0.4.3:
 \begin{itemize}
     \item \textbf{Fidelidad} (\textit{faithfulness}). Un LLM descompone la respuesta en afirmaciones atómicas y verifica cada una contra el contexto recuperado:
     \[
