@@ -61,7 +61,6 @@ function getHints(
 export function AiPanel({ isLoggedIn, hasResume, onClose }: AiPanelProps) {
   const {
     contextJobIds,
-    addContextJobIds,
     messages,
     setMessages,
     setLastSources,
@@ -137,9 +136,11 @@ export function AiPanel({ isLoggedIn, hasResume, onClose }: AiPanelProps) {
             }
             return copy;
           });
+          // Sources are not added to the job context: that would restrict
+          // every later question to the jobs already shown. Retrieval uses
+          // the current query; history only reaches the generator.
           if (event.sources && event.sources.length > 0) {
             setLastSources(event.sources);
-            addContextJobIds(event.sources.map((s) => s.jobId));
           }
         } else if (event.type === "error") {
           const isRateLimit = event.status === 429;
