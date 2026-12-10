@@ -61,6 +61,13 @@ Apagar: Ctrl+C en las dos terminales y `docker stop jobai-embeddings-demo job-po
 
 **Segunda corrección hecha el 10-dic:** después de la primera pregunta, el chat respondía «Something went wrong». El panel manda como historial las respuestas anteriores completas, y el backend rechaza (400) los mensajes de historial de más de 2.000 caracteres, un largo que las respuestas de qwen3.8-27b superan a menudo. Ahora `AiPanel.tsx` recorta cada mensaje del historial a 2.000 caracteres. Si vuelve a aparecer el error, recargar la página (Ctrl+Shift+R) y reiniciar el chat con el botón ↻.
 
+**Tercera corrección hecha el 10-dic:** después de cada respuesta, el panel agregaba las ofertas mostradas como «contexto». Desde ahí, cada pregunta buscaba solo entre esas ofertas, saltándose el clasificador y el corpus, y un cambio de tema («react js» después de «backend») respondía «No relevant job postings found». Ya no se agregan solas. Así el panel hace lo que dice la tesis (Cap. 1): el historial llega a la generación y la recuperación usa solo la consulta actual. El botón de contexto sirve para elegir ofertas a mano.
+
+**Cómo usar el chat en la demo:**
+- El chat se guarda en el navegador (`localStorage`): recargar **no** lo borra, el botón ↻ sí. Pulsar ↻ antes de empezar.
+- Hacer preguntas autocontenidas. «Which of those pays the most?» no mira las ofertas anteriores: responde sobre todo el corpus (530.000 de máximo). Si el jurado pregunta, es el límite declarado en el Cap. 1: el diálogo de varios turnos no se evaluó.
+- Probado el 10-dic con 4 turnos seguidos (backend → react → «which of those…» → conteo de remotas): todos responden, entre 0,7 y 3,2 s.
+
 ## Si algo falla
 
 - **Sin internet:** Groq no responde. Llevar hotspot del celular. Hay un video de respaldo de la demo.
