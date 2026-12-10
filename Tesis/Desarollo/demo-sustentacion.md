@@ -59,6 +59,8 @@ Apagar: Ctrl+C en las dos terminales y `docker stop jobai-embeddings-demo job-po
 
 **Corrección hecha el 10-dic:** la agregación fallaba con un error 500 porque `COUNT(*)` llega como `bigint` y `JSON.stringify` no lo serializa al armar el prompt del resumen (`aggregation.service.ts`). La evaluación no lo detectó porque `eval:aggregation` compara las filas SQL ya normalizadas, no el resumen. Se agregó un *replacer* y una prueba unitaria.
 
+**Segunda corrección hecha el 10-dic:** después de la primera pregunta, el chat respondía «Something went wrong». El panel manda como historial las respuestas anteriores completas, y el backend rechaza (400) los mensajes de historial de más de 2.000 caracteres, un largo que las respuestas de qwen3.8-27b superan a menudo. Ahora `AiPanel.tsx` recorta cada mensaje del historial a 2.000 caracteres. Si vuelve a aparecer el error, recargar la página (Ctrl+Shift+R) y reiniciar el chat con el botón ↻.
+
 ## Si algo falla
 
 - **Sin internet:** Groq no responde. Llevar hotspot del celular. Hay un video de respaldo de la demo.
