@@ -11,6 +11,9 @@ import { JobDetailModal } from "@/components/jobs/JobDetailModal";
 import type { Job } from "@/components/jobs/JobCard";
 
 const HISTORY_WINDOW = 10;
+// The API rejects history messages longer than this (SearchQueryDto), and
+// generated answers often exceed it.
+const HISTORY_MAX_CHARS = 2000;
 
 interface AiPanelProps {
   isLoggedIn?: boolean;
@@ -85,7 +88,7 @@ export function AiPanel({ isLoggedIn, hasResume, onClose }: AiPanelProps) {
         role: (m.role === "ai" ? "assistant" : "user") as
           | "assistant"
           | "user",
-        content: m.text,
+        content: m.text.slice(0, HISTORY_MAX_CHARS),
       }));
 
     setInput("");
