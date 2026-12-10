@@ -53,6 +53,11 @@ export class AggregationService {
   }
 }
 
+// Postgres returns COUNT(*) as bigint, which JSON.stringify cannot serialize.
+function bigintToNumber(_key: string, value: unknown): unknown {
+  return typeof value === 'bigint' ? Number(value) : value;
+}
+
 function buildAggregationPrompt(
   query: string,
   rows: Record<string, unknown>[],
@@ -62,7 +67,7 @@ Be concise and factual. Do not fabricate details.
 ${ANSWER_LANGUAGE_RULE}
 
 Data:
-${JSON.stringify(rows, null, 2)}
+${JSON.stringify(rows, bigintToNumber, 2)}
 
 User question: ${query}
 

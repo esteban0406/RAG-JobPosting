@@ -96,6 +96,16 @@ describe('AggregationService', () => {
       expect(promptArg).toContain(JSON.stringify(rows, null, 2));
     });
 
+    it('serializes bigint counts from raw SQL into the prompt', async () => {
+      mockRepo.execute.mockResolvedValueOnce([{ count: BigInt(436) }]);
+      mockLlm.complete.mockResolvedValueOnce('There are 436 remote jobs.');
+
+      await service.execute('count_remote', [], 'how many remote jobs');
+
+      const promptArg = (mockLlm.complete.mock.calls[0] as [string])[0];
+      expect(promptArg).toContain('"count": 436');
+    });
+
     it('passes params to repository', async () => {
       mockRepo.execute.mockResolvedValueOnce([{ title: 'Nurse' }]);
       mockLlm.complete.mockResolvedValueOnce('Found nurse roles.');
